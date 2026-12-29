@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define AG_VERSION       "3.2.0"
+#define AG_VERSION       "3.2.1"
 #define AG_DATE          "29.12.2026"
 #define AG_APP_NAME      "AmiGimp"
 
@@ -149,31 +149,40 @@ typedef enum {
     AG_VEC_POLYLINE
 } AgVecShape;
 
-/* Command IDs (shared by Intuition Menus, toolbar.library, ribbon & keyboard) */
+/* Command IDs (shared by Intuition Menus, toolbar.library, ribbon, ARexx & keyboard) */
 enum {
     AG_CMD_NONE = 0,
 
-    /* File */
+    /* File & DataTypes I/O */
     AG_CMD_NEW = 100,
     AG_CMD_OPEN,
     AG_CMD_SAVE_XCF,
     AG_CMD_SAVE_AS,
+    AG_CMD_IMPORT_DT,
+    AG_CMD_IMPORT_DT_TEXT,
     AG_CMD_EXPORT_PNG,
     AG_CMD_EXPORT_ILBM,
     AG_CMD_EXPORT_BMP,
     AG_CMD_EXPORT_PPM,
     AG_CMD_EXPORT_TGA,
+    AG_CMD_EXPORT_DT_SEL,
+    AG_CMD_EXPORT_DT_TXT,
     AG_CMD_DOC_INFO,
     AG_CMD_ABOUT,
     AG_CMD_QUIT,
 
-    /* Edit */
+    /* Edit & Full Clipboard */
     AG_CMD_UNDO = 150,
     AG_CMD_REDO,
     AG_CMD_CUT,
     AG_CMD_COPY,
+    AG_CMD_COPY_VISIBLE,
     AG_CMD_PASTE,
-    AG_CMD_PASTE_AS_LAYER,
+    AG_CMD_PASTE_INTO,
+    AG_CMD_PASTE_TEXT,
+    AG_CMD_CLIP_UNIT_CYCLE,
+    AG_CMD_CLIP_CLEAR,
+    AG_CMD_CLIP_INFO,
     AG_CMD_CLEAR,
     AG_CMD_FILL_FG,
     AG_CMD_FILL_BG,
@@ -184,13 +193,18 @@ enum {
     AG_CMD_SEL_INVERT,
     AG_CMD_SEL_CROP,
 
-    /* View */
+    /* View & Enhanced On-Screen Scaling */
     AG_CMD_ZOOM_IN = 250,
     AG_CMD_ZOOM_OUT,
     AG_CMD_ZOOM_100,
     AG_CMD_ZOOM_FIT,
+    AG_CMD_ZOOM_FIT_WIDTH,
+    AG_CMD_ZOOM_FIT_SEL,
     AG_CMD_ZOOM_200,
     AG_CMD_ZOOM_400,
+    AG_CMD_TOGGLE_ENHANCED_SCALE,
+    AG_CMD_DPI_CYCLE,
+    AG_CMD_TOGGLE_ASPECT_2X,
     AG_CMD_TOGGLE_GRID,
     AG_CMD_TOGGLE_RULERS,
     AG_CMD_TOGGLE_DOCKS,
@@ -255,23 +269,30 @@ enum {
     AG_CMD_TAB_PAINT,
     AG_CMD_TAB_SELECT,
     AG_CMD_TAB_LAYERS,
-    AG_CMD_TAB_FILTERS
+    AG_CMD_TAB_FILTERS,
+
+    /* ARexx */
+    AG_CMD_AREXX_RUN = 600,
+    AG_CMD_AREXX_M1,
+    AG_CMD_AREXX_M2,
+    AG_CMD_AREXX_M3,
+    AG_CMD_AREXX_M4
 };
 
-/* Layer structure (supports Raster, GIMP 3.2 Vector Layer, Text Layer, Link Layer, NDE filter) */
+/* Layer structure */
 typedef struct AgLayer {
     char         name[AG_MAX_NAME];
     AgLayerType  type;
     int          visible;
     int          locked;
-    int          rasterized;   /* 1 if non-destructive layer was rasterized */
+    int          rasterized;
     int          opacity;      /* 0..255 */
     AgBlendMode  blend;
     int          offset_x;
     int          offset_y;
     int          w;
     int          h;
-    uint32_t    *pixels;       /* ARGB32 (w * h) */
+    uint32_t    *pixels;
 
     /* Non-destructive Vector Layer parameters */
     AgVecShape   vec_shape;
@@ -288,30 +309,30 @@ typedef struct AgLayer {
     /* Non-destructive Text Layer parameters */
     char         text_str[AG_MAX_TEXT];
     int          text_x, text_y;
-    int          text_scale;   /* 1..6 */
+    int          text_scale;
     uint32_t     text_color;
 
-    /* Non-destructive Filter (NDE) attached to this layer */
+    /* Non-destructive Filter (NDE) */
     AgNdeFilter  nde_filter;
     int          nde_enabled;
-    int          nde_strength; /* 1..100 */
+    int          nde_strength;
 } AgLayer;
 
-/* Undo snapshot (stores active layer pixel copy + metadata for fast MC68060 undo) */
+/* Undo snapshot */
 typedef struct AgUndoStep {
     char         label[40];
     int          img_w;
     int          img_h;
     int          layer_idx;
     int          layer_count;
-    AgLayer      saved_layer;  /* pixel buffer allocated on heap */
+    AgLayer      saved_layer;
 } AgUndoStep;
 
 /* Selection Mask */
 typedef struct AgSelection {
     int          active;
     int          x0, y0, x1, y1;
-    uint8_t     *mask;         /* img_w * img_h (0..255) */
+    uint8_t     *mask;
 } AgSelection;
 
 /* Image Document */
@@ -323,8 +344,8 @@ typedef struct AgImage {
     int          layer_count;
     int          active_layer;
     AgLayer      layers[AG_MAX_LAYERS];
-    uint32_t    *composite;    /* w * h composited ARGB32 */
-    int          chan_vis[4];  /* R, G, B, Alpha visibility */
+    uint32_t    *composite;
+    int          chan_vis[4];
     AgSelection  sel;
     uint32_t     hist_r[64];
     uint32_t     hist_g[64];
@@ -337,13 +358,13 @@ typedef struct AgImage {
 typedef struct AgToolOpts {
     AgTool       active_tool;
     AgBlendMode  paint_mode;
-    int          opacity;      /* 1..100 */
-    int          brush_size;   /* 1..64 */
-    int          hardness;     /* 0..100 */
+    int          opacity;
+    int          brush_size;
+    int          hardness;
     AgBrushShape brush_shape;
-    int          tolerance;    /* 0..255 for bucket/wand */
-    uint32_t     fg_color;     /* ARGB32 */
-    uint32_t     bg_color;     /* ARGB32 */
+    int          tolerance;
+    uint32_t     fg_color;
+    uint32_t     bg_color;
     int          clone_set;
     int          clone_src_x;
     int          clone_src_y;
@@ -357,15 +378,21 @@ typedef struct AgOpts {
     int          show_docks;
     int          show_grid;
     int          show_rulers;
+    int          enhanced_scaling; /* 1=16.8 fixed-point bilinear smooth scaling, 0=nearest pixel */
+    int          screen_dpi;       /* 72, 96, 120, 144 */
+    int          aspect_2x;        /* 1=AGA/PAL/NTSC non-laced 2:1 pixel aspect correction */
+    int          aspect_override;  /* -1=auto, 0=off, 1=on */
     int          win_w;
     int          win_h;
-    int          zoom_pct;     /* 25..800 */
-    int          clip_unit;    /* 0..9 */
+    int          zoom_pct;
+    int          clip_unit;
+    char         arexx_port[32];
     char         open_path[AG_MAX_PATH];
     char         dump_path[AG_MAX_PATH];
     char         export_path[AG_MAX_PATH];
+    char         rx_cmd[256];
+    char         rx_script[AG_MAX_PATH];
     int          info_only;
-    int          version_only;
 } AgOpts;
 
 /* UI Hit-Test Rectangle */
@@ -373,11 +400,21 @@ typedef struct AgRect {
     int x, y, w, h;
 } AgRect;
 
+/* Internal Clipboard Mirror (in addition to AmigaOS iffparse.library units 0..9) */
+typedef struct AgClipState {
+    uint32_t    *pixels;
+    int          w;
+    int          h;
+    char        *text;
+    uint32_t     os_hash;
+} AgClipState;
+
 /* Application Context */
 typedef struct AgApp {
     AgImage      img;
     AgToolOpts   tool;
     AgOpts       opts;
+    AgClipState  clip;
 
     /* Viewport & Canvas Transform */
     int          win_w;
@@ -385,10 +422,10 @@ typedef struct AgApp {
     int          fb_w;
     int          fb_h;
     uint32_t    *fb;
-    int          zoom_pct;     /* 25..800 */
-    int          pan_x;        /* canvas pixel offset */
+    int          zoom_pct;
+    int          pan_x;
     int          pan_y;
-    int          cursor_cx;    /* cursor in canvas coordinates */
+    int          cursor_cx;
     int          cursor_cy;
     int          cursor_in_canvas;
 
@@ -405,12 +442,11 @@ typedef struct AgApp {
 
     /* Interactive Drag State */
     int            dragging;
-    int            drag_mode;  /* 0=none, 1=paint, 2=rect/sel, 3=move, 4=slider */
+    int            drag_mode;
     int            drag_start_cx;
     int            drag_start_cy;
     int            drag_last_cx;
     int            drag_last_cy;
-    int            drag_slider_id;
 
     /* Undo/Redo Stack */
     AgUndoStep     undo[AG_MAX_UNDO];
@@ -439,10 +475,13 @@ typedef struct AgApp {
     int          (*plat_clip_write)(int unit, const uint8_t *data, size_t len);
     int          (*plat_clip_read)(int unit, uint8_t **out, size_t *out_len);
     int          (*plat_dt_load_picture)(const char *path, uint32_t **out_argb, int *out_w, int *out_h);
+    int          (*plat_dt_load_text)(const char *path, char **out_text, size_t *out_len);
+    int          (*plat_dt_load_clip_picture)(int unit, uint32_t **out_argb, int *out_w, int *out_h);
 } AgApp;
 
 /* Utility helpers (src/image.c) */
 void     ag_strlcpy(char *dst, const char *src, size_t cap);
+int      ag_strcasecmp(const char *a, const char *b);
 uint16_t ag_read_be16(const uint8_t *p);
 uint32_t ag_read_be32(const uint8_t *p);
 void     ag_write_be16(uint8_t *p, uint16_t v);
@@ -501,6 +540,22 @@ void     ag_apply_filter_buf(uint32_t *buf, int w, int h, AgNdeFilter flt, int s
 void     ag_apply_color_op(AgApp *app, int cmd);
 void     ag_apply_filter_cmd(AgApp *app, int cmd);
 
+/* Full Clipboard (src/clipboard.c) */
+int      ag_clip_copy(AgApp *app, int copy_visible);
+int      ag_clip_cut(AgApp *app);
+int      ag_clip_paste(AgApp *app, int into_active);
+int      ag_clip_paste_text(AgApp *app);
+void     ag_clip_clear(AgApp *app);
+void     ag_clip_info(AgApp *app, char *out, size_t cap);
+void     ag_clip_free(AgClipState *clip);
+
+/* Full DataTypes Import & Export (src/datatypes_io.c) */
+int      ag_dt_decode_png(const uint8_t *data, size_t len, uint32_t **out_argb, int *out_w, int *out_h);
+int      ag_dt_import_any(AgApp *app, const char *path);
+int      ag_dt_import_text(AgApp *app, const char *path);
+int      ag_dt_export_selection(AgApp *app, const char *path);
+int      ag_dt_export_ftxt(AgApp *app, const char *path);
+
 /* Codecs & File I/O (src/io_formats.c & src/ilbm.c) */
 int      ag_ilbm_decode(const uint8_t *data, size_t len, uint32_t **out_argb, int *out_w, int *out_h);
 int      ag_ilbm_encode_24(const uint32_t *argb, int w, int h, uint8_t **out_data, size_t *out_len);
@@ -515,6 +570,11 @@ int      ag_save_tga(const uint32_t *argb, int w, int h, const char *path);
 int      ag_load_tga(const char *path, uint32_t **out_argb, int *out_w, int *out_h);
 int      ag_load_any_image(AgApp *app, const char *path);
 int      ag_export_image(AgApp *app, const char *path);
+
+/* Full ARexx Engine (src/arexx.c) */
+int      ag_arexx_exec(AgApp *app, const char *cmd_line, char *reply, size_t reply_cap);
+int      ag_arexx_run_file(AgApp *app, const char *path, char *reply, size_t reply_cap);
+void     ag_arexx_run_macro(AgApp *app, int macro_idx);
 
 /* Renderer & UI (src/render.c & src/ui.c) */
 void     ag_render_app(AgApp *app);

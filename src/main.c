@@ -7,18 +7,24 @@
 static void print_usage(void)
 {
     printf("AmiGimp %s (Amiga 68060 GIMP 3.2 Port)\n"
-           "Usage: AmiGimp [options] [image.xcf|ilbm|bmp|ppm|tga]\n"
-           "  --width <px>       Window width (default 1024)\n"
-           "  --height <px>      Window height (default 680)\n"
-           "  --zoom <25..800>   Initial zoom percentage\n"
-           "  --no-toolbar       Disable toolbar.library\n"
-           "  --no-ribbon        Hide top icon/text ribbon\n"
-           "  --no-docks         Hide left/right docks\n"
-           "  --clip-unit <0..9> Amiga IFF clipboard unit\n"
-           "  --export <file>    Export composited image (.png/.ilbm/.bmp/.tga/.ppm/.xcf)\n"
-           "  --dump <out.ppm>   Render full GIMP 3.2 workspace screenshot to PPM/PNG\n"
-           "  --info             Print image info and exit\n"
-           "  --version          Print version and exit\n",
+           "Usage: AmiGimp [options] [image.xcf|png|ilbm|bmp|ppm|tga|ftxt]\n"
+           "  --width <px>          Window width (default 1024)\n"
+           "  --height <px>         Window height (default 680)\n"
+           "  --zoom <25..800>      Initial zoom percentage\n"
+           "  --enhanced-scaling    Enable 16.8 fixed-point bilinear scaling (default)\n"
+           "  --nearest-scaling     Use crisp nearest-neighbor pixel scaling\n"
+           "  --dpi <36..288>       Override screen DPI (72/96/120/144)\n"
+           "  --aspect-2x           Enable AGA/PAL/NTSC 2:1 pixel aspect correction\n"
+           "  --no-toolbar          Disable toolbar.library\n"
+           "  --no-ribbon           Hide top icon/text ribbon\n"
+           "  --no-docks            Hide left/right docks\n"
+           "  --clip-unit <0..9>    Amiga IFF clipboard unit\n"
+           "  --rx <command>        Execute an ARexx command and print RESULT\n"
+           "  --rx-script <file>    Execute an ARexx script file (.rexx)\n"
+           "  --export <file>       Export composited image (.png/.ilbm/.bmp/.tga/.ppm/.xcf)\n"
+           "  --dump <out.png>      Render full GIMP 3.2 workspace screenshot to PNG/PPM\n"
+           "  --info                Print image info and exit\n"
+           "  --version             Print version and exit\n",
            AG_VERSION);
 }
 
@@ -40,9 +46,9 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[i], "--version") == 0) {
             printf("AmiGimp %s (%s) Target: %s\n", AG_VERSION, AG_DATE,
 #ifdef __AMIGA__
-                   "AmigaOS 3.1+ MC68060/FPU (toolbar.library v47 RTG/AGA)"
+                   "AmigaOS 3.1+ MC68060/FPU (ARexx / DataTypes / toolbar.library v47 RTG/AGA)"
 #else
-                   "POSIX Host (CLI / Test)"
+                   "POSIX Host (CLI / ARexx / Test)"
 #endif
             );
             ag_app_free(app);
@@ -54,6 +60,15 @@ int main(int argc, char **argv)
             app->opts.show_ribbon = 0;
         } else if (strcmp(argv[i], "--no-docks") == 0) {
             app->opts.show_docks = 0;
+        } else if (strcmp(argv[i], "--enhanced-scaling") == 0) {
+            app->opts.enhanced_scaling = 1;
+        } else if (strcmp(argv[i], "--nearest-scaling") == 0) {
+            app->opts.enhanced_scaling = 0;
+        } else if (strcmp(argv[i], "--aspect-2x") == 0) {
+            app->opts.aspect_2x = 1;
+            app->opts.aspect_override = 1;
+        } else if (strcmp(argv[i], "--dpi") == 0 && i + 1 < argc) {
+            app->opts.screen_dpi = ag_clamp(atoi(argv[++i]), 36, 288);
         } else if (strcmp(argv[i], "--info") == 0) {
             app->opts.info_only = 1;
         } else if (strcmp(argv[i], "--width") == 0 && i + 1 < argc) {
@@ -67,6 +82,10 @@ int main(int argc, char **argv)
             app->zoom_pct = app->opts.zoom_pct;
         } else if (strcmp(argv[i], "--clip-unit") == 0 && i + 1 < argc) {
             app->opts.clip_unit = ag_clamp(atoi(argv[++i]), 0, 9);
+        } else if (strcmp(argv[i], "--rx") == 0 && i + 1 < argc) {
+            ag_strlcpy(app->opts.rx_cmd, argv[++i], sizeof(app->opts.rx_cmd));
+        } else if (strcmp(argv[i], "--rx-script") == 0 && i + 1 < argc) {
+            ag_strlcpy(app->opts.rx_script, argv[++i], sizeof(app->opts.rx_script));
         } else if (strcmp(argv[i], "--dump") == 0 && i + 1 < argc) {
             ag_strlcpy(app->opts.dump_path, argv[++i], sizeof(app->opts.dump_path));
         } else if (strcmp(argv[i], "--export") == 0 && i + 1 < argc) {
@@ -77,15 +96,30 @@ int main(int argc, char **argv)
     }
 
     if (app->opts.open_path[0]) {
-        if (!ag_load_any_image(app, app->opts.open_path)) {
+        if (!ag_dt_import_any(app, app->opts.open_path)) {
             fprintf(stderr, "AmiGimp: could not load '%s'\n", app->opts.open_path);
         }
     }
 
+    if (app->opts.rx_script[0]) {
+        char reply[256] = "";
+        int rrc = ag_arexx_run_file(app, app->opts.rx_script, reply, sizeof(reply));
+        printf("ARexx script '%s' RC=%d%s%s\n", app->opts.rx_script, rrc, reply[0] ? " RESULT=" : "", reply);
+    }
+
+    if (app->opts.rx_cmd[0]) {
+        char reply[256] = "";
+        int rrc = ag_arexx_exec(app, app->opts.rx_cmd, reply, sizeof(reply));
+        printf("ARexx RC=%d%s%s\n", rrc, reply[0] ? " RESULT=" : "", reply);
+    }
+
     if (app->opts.info_only) {
-        printf("File: %s\nSize: %dx%d\nLayers: %d\nActive: %s\n",
+        printf("File: %s\nSize: %dx%d\nLayers: %d\nActive: %s\nScaling: %s (%d DPI, 2:1=%s)\nARexx Port: %s\n",
                app->img.filename, app->img.w, app->img.h, app->img.layer_count,
-               app->img.layers[app->img.active_layer].name);
+               app->img.layers[app->img.active_layer].name,
+               app->opts.enhanced_scaling ? "Smooth Bilinear" : "Nearest Pixel",
+               app->opts.screen_dpi, app->opts.aspect_2x ? "ON" : "OFF",
+               app->opts.arexx_port);
         ag_app_free(app);
         free(app);
         return 0;

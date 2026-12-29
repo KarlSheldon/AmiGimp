@@ -1,84 +1,78 @@
 @database AmiGimp.guide
 @author "AmiGimp 3.2 Team"
-@$VER: AmiGimp.guide 3.2 (29.12.2026)
+@$VER: AmiGimp.guide 3.2.1 (29.12.2026)
 
-@node MAIN "AmiGimp 3.2 - Amiga 68060 Image Editor"
+@node MAIN "AmiGimp 3.2.1 - Amiga 68060 Image Editor"
 
-  @{b}AmiGimp 3.2 (Amiga 68060 Port of GIMP 3.2)@{ub}
-  ===========================================
+  @{b}AmiGimp 3.2.1 (Amiga 68060 Port of GIMP 3.2)@{ub}
+  =============================================
 
   Native Motorola 68060 image manipulation studio for AmigaOS 3.1+
-  featuring toolbar.library v47 window-attached menus, icon/text
-  ribbon toolbars, CyberGraphX RTG / AGA support, and GIMP 3.2
-  non-destructive layers & filters.
+  with full ARexx (AMIGIMP.1), Enhanced Bilinear Scaling, Full IFF
+  Clipboard (Units 0-9), Full DataTypes Import/Export, and
+  toolbar.library v47 icon/text ribbon toolbars & window menus.
 
-  @{" 1. System Requirements    " link REQS}
-  @{" 2. Workspace & Ribbon UI  " link UI}
-  @{" 3. GIMP 3.2 Layers & NDE  " link LAYERS}
-  @{" 4. File Formats & I/O     " link FORMATS}
-  @{" 5. Keyboard Shortcuts     " link KEYS}
+  @{" 1. System Requirements      " link REQS}
+  @{" 2. Ribbon UI & Scaling      " link UI}
+  @{" 3. GIMP 3.2 Layers & NDE    " link LAYERS}
+  @{" 4. Clipboard & DataTypes    " link FORMATS}
+  @{" 5. ARexx Port (AMIGIMP.1)   " link AREXX}
 
 @endnode
 
 @node REQS "System Requirements"
 
-  * CPU:     Motorola 68060 with FPU (-m68060 -m68881)
-  * OS:      AmigaOS 3.1 / 3.2+ (Kickstart v39+)
-  * Display: CyberGraphX v40+ / Picasso96 RTG (recommended) or AGA/WB
-  * RAM:     4 MB Fast RAM recommended
-  * Stack:   256 KB (embedded $STACK:262144 cookie)
-  * Optional: toolbar.library v47.1+, asl.library, iffparse.library,
-              datatypes.library
+  * CPU:      Motorola 68060 with FPU (-m68060 -m68881)
+  * OS:       AmigaOS 3.1 / 3.2+ (Kickstart v39+)
+  * Display:  CyberGraphX v40+ / Picasso96 RTG or native AGA/WB
+  * Stack:    256 KB (embedded $STACK:262144 cookie)
+  * Optional: toolbar.library v47.1+, rexxsyslib.library v36+,
+              asl.library, iffparse.library, datatypes.library
 
 @endnode
 
-@node UI "Workspace & Icon/Text Ribbon UI"
-
-  AmiGimp 3.2 mirrors the GIMP 3.2 single-window dark-slate layout:
+@node UI "Icon/Text Ribbon UI & Enhanced On-Screen Scaling"
 
   * Top Window Menus (via toolbar.library v47 or GadTools fallback)
-  * Top Tabbed Icon/Text Ribbon:
+  * Top Tabbed Icon/Text Ribbon (16x16 icons on every tab & button):
       File & Edit | Paint & Draw | Select & Xform | Layers & Colors | Filters
-  * Left Dock:  19-tool Toolbox, FG/BG Swatches, Tool Options
-  * Center:     Document Tab, Pixel Rulers, Alpha Checkerboard Canvas
-  * Right Dock: Layers / Channels / Paths / History (upper)
-                Colors (with CMYK Ink %) / Brushes / Swatches / Histogram (lower)
-  * Bottom:     Coordinates, Image Info, Interactive Zoom Controls
+  * Right Dock Tabs with 16x16 icons (Layers/Chan/Paths/Hist & Color/Brush/Swat/Hist)
+  * Enhanced On-Screen Scaling:
+      - 16.8 fixed-point bilinear smooth scaling vs nearest pixel mode
+      - DPI-aware scaling (72 / 96 / 120 / 144 DPI)
+      - Automatic AGA/PAL/NTSC 2:1 non-laced aspect ratio correction
+      - Fit Window, Fit Width, Fit Selection, 25%..800% zoom
 
 @endnode
 
 @node LAYERS "GIMP 3.2 Non-Destructive Layers & Filters"
 
-  * Raster Layers [R]: Standard 32-bit ARGB layers with 10 blend modes
-    including GIMP 3.2 Overwrite paint mode.
-  * Vector Layers [V]: Editable procedural shapes (Rect, Ellipse, Star,
-    Path) with stroke and fill.
-  * Text Layers   [T]: Editable text overlays.
-  * Rasterize / Revert Rasterize: Protect non-destructive layers until
-    explicitly rasterized, and revert destructive edits anytime.
-  * Non-Destructive Filters [fx]: Attach Blur, Sharpen, Emboss, Edge,
-    Posterize, Pixelize, Vibrance, Sepia, Invert, Desaturate, or Vignette.
+  * Raster [R], Vector [V], and Text [T] layers with Rasterize / Revert Rasterize
+  * Non-Destructive Filters [fx]: Blur, Sharpen, Emboss, Edge, Posterize,
+    Pixelize, Vibrance, Sepia, Invert, Desaturate, Vignette
+  * 10 Blend Modes including GIMP 3.2 Overwrite Paint Mode
 
 @endnode
 
-@node FORMATS "File Formats & Amiga I/O"
+@node FORMATS "Full IFF Clipboard & DataTypes Import/Export"
 
-  * GIMP .xcf (multi-layer lossless save & load with NDE metadata)
-  * PNG (32-bit RGBA spec-compliant writer)
-  * Amiga IFF FORM ILBM / PBM (24-bit ByteRun1 encoder & 1..24-bit decoder)
-  * Windows BMP (24/32-bit load & save)
-  * Truevision TGA (24/32-bit load & save)
-  * Portable Pixmap PPM (P6 load & save)
-  * AmigaOS DataTypes picture import & IFF Clipboard units 0..9
+  * IFF Clipboard (units 0..9): Copy/Cut/Paste Selection or Layer as
+    24-bit ByteRun1 FORM ILBM, Text Layers as FORM FTXT, Copy Visible,
+    Paste Into Active Layer, and DTST_CLIPBOARD fallback.
+  * DataTypes Import: Pure-C PNG (RFC 1951 inflate), IFF ILBM/PBM, BMP,
+    TGA, PPM, XCF, IFF FTXT, plain text, plus datatypes.library GID_PICTURE
+    and GID_TEXT fallback.
+  * DataTypes Export: Composited image, Selection, or FTXT text.
 
 @endnode
 
-@node KEYS "Keyboard Shortcuts"
+@node AREXX "ARexx Port (AMIGIMP.1)"
 
-  M=Move, R=RectSel, E=OvalSel, F=Lasso, U=Wand, O=Eyedrop, B=Paths
-  P=Brush, N=Pencil, A=Airbrush, G=Gradient, T=Text, C=Clone
-  [ / ] = Brush Size, X = Swap FG/BG, D = Reset FG/BG
-  + / - / 1 = Zoom In / Out / 100%, Tab = Toggle Docks, Esc = Deselect
-  Amiga+Z = Undo, Amiga+Y = Redo, Amiga+S = Save XCF, Amiga+Q = Quit
+  Public ARexx port: AMIGIMP.1 (AMIGIMP.2..9 for extra instances).
+  Key commands: NEW, OPEN, IMPORTDT, SAVE, EXPORTPNG, EXPORTILBM, EXPORTSEL,
+  EXPORTFTXT, UNDO, REDO, CUT, COPY, COPYVISIBLE, PASTE, PASTEINTO, CLIPUNIT,
+  SELECTALL, SELECTRECT, CROP, ZOOM, SCALING SMOOTH|NEAREST, DPI, ASPECT2X,
+  NEWLAYER, NEWVECTORLAYER, NEWTEXTLAYER, RASTERIZE, REVERTRASTERIZE,
+  FILTER <name>, VIBRANCE, SEPIA, GETINFO, GETWIDTH, GETHEIGHT, VERSION, QUIT.
 
 @endnode

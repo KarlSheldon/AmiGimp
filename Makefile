@@ -1,5 +1,5 @@
 # AmiGimp 3.2 (Amiga 68060 Port of GIMP 3.2)
-# Native AmigaOS 3.1+ MC68060/FPU (toolbar.library v47 / RTG / AGA / WB) + Host builds
+# Native AmigaOS 3.1+ MC68060/FPU (ARexx / DataTypes / Clipboard / toolbar.library v47 / RTG / AGA)
 
 CROSS    ?= m68k-amigaos-gcc
 HOSTCC   ?= cc
@@ -8,7 +8,9 @@ COMMON_WARN := -Wall -Wextra -fno-strict-aliasing
 AMIGA_FLAGS := -m68060 -m68881 -O2 -std=c99 $(COMMON_WARN) -D__AMIGA__
 HOST_FLAGS  := -O2 -std=c99 -D_DEFAULT_SOURCE $(COMMON_WARN)
 
-CORE_SRC  := src/image.c src/paint.c src/ilbm.c src/io_formats.c src/render.c src/ui.c
+CORE_SRC  := src/image.c src/paint.c src/ilbm.c src/io_formats.c \
+             src/clipboard.c src/datatypes_io.c src/arexx.c \
+             src/render.c src/ui.c
 AMIGA_SRC := $(CORE_SRC) src/amiga_plat.c src/main.c
 HOST_SRC  := $(CORE_SRC) src/host_plat.c src/main.c
 TEST_SRC  := $(CORE_SRC) src/host_plat.c tests/test_amigimp.c

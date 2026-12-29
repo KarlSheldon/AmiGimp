@@ -58,38 +58,59 @@ static int screen_to_canvas(AgApp *app, int mx, int my, int *out_cx, int *out_cy
     int vy = app->rc_canvas_area.y + tab_h + ruler;
     int vw = app->rc_canvas_area.w - ruler;
     int vh = app->rc_canvas_area.h - tab_h - ruler;
-    int disp_w = (app->img.w * app->zoom_pct) / 100;
-    int disp_h = (app->img.h * app->zoom_pct) / 100;
+    int dpi_scale = app->opts.screen_dpi > 0 ? app->opts.screen_dpi : 96;
+    int disp_w = (int)((int64_t)app->img.w * app->zoom_pct * dpi_scale / (100 * 96));
+    int disp_h = (int)((int64_t)app->img.h * app->zoom_pct * dpi_scale / (100 * 96));
     int ox, oy;
+    if (app->opts.aspect_2x) disp_h = disp_h / 2;
     if (disp_w < 1) disp_w = 1;
     if (disp_h < 1) disp_h = 1;
     ox = vx + (vw - disp_w) / 2 - app->pan_x;
     oy = vy + (vh - disp_h) / 2 - app->pan_y;
 
-    *out_cx = ((mx - ox) * 100) / app->zoom_pct;
-    *out_cy = ((my - oy) * 100) / app->zoom_pct;
+    *out_cx = (int)((int64_t)(mx - ox) * app->img.w / disp_w);
+    *out_cy = (int)((int64_t)(my - oy) * app->img.h / disp_h);
     return (mx >= vx && mx < vx + vw && my >= vy && my < vy + vh);
 }
 
-static void fit_zoom(AgApp *app)
+static void fit_zoom(AgApp *app, int width_only, int selection_only)
 {
     int vw = app->rc_canvas_area.w - 32;
     int vh = app->rc_canvas_area.h - 52;
+    int tw = app->img.w, th = app->img.h;
     int zx, zy, z;
-    if (vw < 32 || vh < 32 || app->img.w <= 0 || app->img.h <= 0) return;
-    zx = (vw * 100) / app->img.w;
-    zy = (vh * 100) / app->img.h;
-    z = zx < zy ? zx : zy;
+    if (selection_only && app->img.sel.active) {
+        tw = app->img.sel.x1 - app->img.sel.x0 + 1;
+        th = app->img.sel.y1 - app->img.sel.y0 + 1;
+    }
+    if (vw < 32 || vh < 32 || tw <= 0 || th <= 0) return;
+    zx = (vw * 100) / tw;
+    zy = (vh * 100) / th;
+    z = width_only ? zx : (zx < zy ? zx : zy);
     app->zoom_pct = ag_clamp(z, 25, 800);
     app->pan_x = 0;
     app->pan_y = 0;
 }
 
-/* ---- Central Command Dispatcher (Menus + toolbar.library + Ribbon + Keys) ---- */
+static const int s_zoom_steps[] = { 25, 33, 50, 67, 75, 100, 125, 150, 200, 300, 400, 600, 800 };
+
+static int next_zoom(int cur, int dir)
+{
+    int n = (int)(sizeof(s_zoom_steps) / sizeof(s_zoom_steps[0])), i;
+    if (dir > 0) {
+        for (i = 0; i < n; i++) if (s_zoom_steps[i] > cur) return s_zoom_steps[i];
+        return s_zoom_steps[n - 1];
+    }
+    for (i = n - 1; i >= 0; i--) if (s_zoom_steps[i] < cur) return s_zoom_steps[i];
+    return s_zoom_steps[0];
+}
+
+/* ---- Central Command Dispatcher ---- */
 
 void ag_exec_cmd(AgApp *app, int cmd)
 {
     char path[AG_MAX_PATH];
+    char reply[128];
     if (!app) return;
 
     if (cmd >= AG_CMD_TOOL_BASE && cmd < AG_CMD_TOOL_BASE + AG_TOOL_COUNT) {
@@ -108,30 +129,40 @@ void ag_exec_cmd(AgApp *app, int cmd)
         app->dirty_composite = 1; app->dirty_render = 1;
         break;
     case AG_CMD_OPEN:
-        if (app->plat_file_req && app->plat_file_req(app, "Open Image (XCF/ILBM/BMP/PPM/TGA)", 0, path, sizeof(path))) {
-            if (ag_load_any_image(app, path)) {
-                snprintf(app->status_msg, sizeof(app->status_msg), "Opened: %.64s", path);
+    case AG_CMD_IMPORT_DT:
+        path[0] = '\0';
+        if (app->plat_file_req && app->plat_file_req(app, "Open / Import DataType (XCF/PNG/ILBM/BMP/TGA/FTXT)", 0, path, sizeof(path))) {
+            if (ag_dt_import_any(app, path)) {
+                snprintf(app->status_msg, sizeof(app->status_msg), "Imported: %.60s", path);
             } else {
-                snprintf(app->status_msg, sizeof(app->status_msg), "Failed to open: %.64s", path);
+                snprintf(app->status_msg, sizeof(app->status_msg), "Failed to import: %.54s", path);
             }
+        }
+        app->dirty_composite = 1; app->dirty_render = 1;
+        break;
+    case AG_CMD_IMPORT_DT_TEXT:
+        path[0] = '\0';
+        if (app->plat_file_req && app->plat_file_req(app, "Import Text / IFF FTXT DataType", 0, path, sizeof(path))) {
+            ag_dt_import_text(app, path);
         }
         app->dirty_composite = 1; app->dirty_render = 1;
         break;
     case AG_CMD_SAVE_XCF:
         if (ag_save_xcf(&app->img, app->img.filename)) {
             app->img.modified = 0;
-            snprintf(app->status_msg, sizeof(app->status_msg), "Saved XCF: %.64s", app->img.filename);
+            snprintf(app->status_msg, sizeof(app->status_msg), "Saved XCF: %.60s", app->img.filename);
         } else {
             ag_strlcpy(app->status_msg, "Failed to save XCF", sizeof(app->status_msg));
         }
         app->dirty_render = 1;
         break;
     case AG_CMD_SAVE_AS:
+        ag_strlcpy(path, app->img.filename, sizeof(path));
         if (app->plat_file_req && app->plat_file_req(app, "Save GIMP XCF As...", 1, path, sizeof(path))) {
             ag_strlcpy(app->img.filename, path, sizeof(app->img.filename));
             if (ag_save_xcf(&app->img, path)) {
                 app->img.modified = 0;
-                snprintf(app->status_msg, sizeof(app->status_msg), "Saved: %.64s", path);
+                snprintf(app->status_msg, sizeof(app->status_msg), "Saved: %.60s", path);
             }
         }
         app->dirty_render = 1;
@@ -147,80 +178,67 @@ void ag_exec_cmd(AgApp *app, int cmd)
                           (cmd == AG_CMD_EXPORT_TGA) ? "export.tga" : "export.ppm";
         ag_strlcpy(path, ext, sizeof(path));
         if (app->plat_file_req) {
-            if (!app->plat_file_req(app, "Export Image As...", 1, path, sizeof(path))) break;
+            if (!app->plat_file_req(app, "Export DataType Image As...", 1, path, sizeof(path))) break;
         }
         ag_img_composite(&app->img);
         if (ag_export_image(app, path)) {
-            snprintf(app->status_msg, sizeof(app->status_msg), "Exported: %.64s", path);
+            snprintf(app->status_msg, sizeof(app->status_msg), "Exported: %.60s", path);
         } else {
-            snprintf(app->status_msg, sizeof(app->status_msg), "Export failed: %.64s", path);
+            snprintf(app->status_msg, sizeof(app->status_msg), "Export failed: %.54s", path);
         }
         app->dirty_render = 1;
         break;
     }
+    case AG_CMD_EXPORT_DT_SEL:
+        ag_strlcpy(path, "selection.ilbm", sizeof(path));
+        if (app->plat_file_req && !app->plat_file_req(app, "Export Selection DataType...", 1, path, sizeof(path))) break;
+        if (ag_dt_export_selection(app, path)) {
+            snprintf(app->status_msg, sizeof(app->status_msg), "Exported Selection: %.52s", path);
+        }
+        app->dirty_render = 1;
+        break;
+    case AG_CMD_EXPORT_DT_TXT:
+        ag_strlcpy(path, "layer_text.ftxt", sizeof(path));
+        if (app->plat_file_req && !app->plat_file_req(app, "Export IFF FTXT Text...", 1, path, sizeof(path))) break;
+        if (ag_dt_export_ftxt(app, path)) {
+            snprintf(app->status_msg, sizeof(app->status_msg), "Exported IFF FTXT: %.52s", path);
+        }
+        app->dirty_render = 1;
+        break;
     case AG_CMD_ABOUT:
         snprintf(app->status_msg, sizeof(app->status_msg),
-                 "AmiGimp %s (Amiga 68060 / GIMP 3.2 Port / toolbar.library v47)", AG_VERSION);
+                 "AmiGimp %s (68060 / ARexx %s / toolbar.library v47)", AG_VERSION, app->opts.arexx_port);
         app->dirty_render = 1;
         break;
     case AG_CMD_DOC_INFO:
         snprintf(app->status_msg, sizeof(app->status_msg),
-                 "Image: %.40s %dx%d, %d layers, Undo %d/%d",
-                 app->img.filename, app->img.w, app->img.h,
-                 app->img.layer_count, app->undo_pos, app->undo_count);
+                 "%.36s %dx%d L:%d Scale:%s DPI:%d",
+                 app->img.filename, app->img.w, app->img.h, app->img.layer_count,
+                 app->opts.enhanced_scaling ? "Smooth" : "Pixel", app->opts.screen_dpi);
         app->dirty_render = 1;
         break;
     case AG_CMD_QUIT:
         app->running = 0;
         break;
 
-    /* Edit */
+    /* Edit & Full Clipboard */
     case AG_CMD_UNDO: ag_undo_perform(app); break;
     case AG_CMD_REDO: ag_redo_perform(app); break;
-    case AG_CMD_COPY:
-    case AG_CMD_CUT:
-        if (app->plat_clip_write) {
-            uint8_t *ilbm = NULL;
-            size_t ilbm_len = 0;
-            ag_img_composite(&app->img);
-            if (ag_ilbm_encode_24(app->img.composite, app->img.w, app->img.h, &ilbm, &ilbm_len)) {
-                app->plat_clip_write(app->opts.clip_unit, ilbm, ilbm_len);
-                free(ilbm);
-                if (cmd == AG_CMD_CUT) ag_exec_cmd(app, AG_CMD_CLEAR);
-                snprintf(app->status_msg, sizeof(app->status_msg), "%s to IFF Clipboard unit %d",
-                         cmd == AG_CMD_CUT ? "Cut" : "Copied", app->opts.clip_unit);
-            }
-        }
+    case AG_CMD_COPY:         ag_clip_copy(app, 0); break;
+    case AG_CMD_COPY_VISIBLE: ag_clip_copy(app, 1); break;
+    case AG_CMD_CUT:          ag_clip_cut(app); break;
+    case AG_CMD_PASTE:        ag_clip_paste(app, 0); break;
+    case AG_CMD_PASTE_INTO:   ag_clip_paste(app, 1); break;
+    case AG_CMD_PASTE_TEXT:   ag_clip_paste_text(app); break;
+    case AG_CMD_CLIP_UNIT_CYCLE:
+        app->opts.clip_unit = (app->opts.clip_unit + 1) % 10;
+        snprintf(app->status_msg, sizeof(app->status_msg), "IFF Clipboard Unit: %d", app->opts.clip_unit);
         app->dirty_render = 1;
         break;
-    case AG_CMD_PASTE:
-    case AG_CMD_PASTE_AS_LAYER:
-        if (app->plat_clip_read) {
-            uint8_t *raw = NULL;
-            size_t rlen = 0;
-            if (app->plat_clip_read(app->opts.clip_unit, &raw, &rlen)) {
-                uint32_t *argb = NULL;
-                int pw = 0, ph = 0;
-                if (ag_ilbm_decode(raw, rlen, &argb, &pw, &ph)) {
-                    int idx = ag_layer_add_raster(&app->img, "Pasted Layer", 0x00000000U);
-                    if (idx >= 0) {
-                        AgLayer *ly = &app->img.layers[idx];
-                        int y, x, cw = pw < ly->w ? pw : ly->w, ch = ph < ly->h ? ph : ly->h;
-                        for (y = 0; y < ch; y++) {
-                            for (x = 0; x < cw; x++) {
-                                ly->pixels[(size_t)y * (size_t)ly->w + (size_t)x] =
-                                    argb[(size_t)y * (size_t)pw + (size_t)x];
-                            }
-                        }
-                        ag_undo_push(app, "Paste Layer");
-                        ag_strlcpy(app->status_msg, "Pasted ILBM from IFF Clipboard", sizeof(app->status_msg));
-                    }
-                    free(argb);
-                }
-                free(raw);
-            }
-        }
-        app->dirty_composite = 1; app->dirty_render = 1;
+    case AG_CMD_CLIP_CLEAR: ag_clip_clear(app); break;
+    case AG_CMD_CLIP_INFO:
+        ag_clip_info(app, app->status_msg, sizeof(app->status_msg));
+        app->dirty_render = 1;
         break;
     case AG_CMD_CLEAR:
     case AG_CMD_FILL_FG:
@@ -267,19 +285,35 @@ void ag_exec_cmd(AgApp *app, int cmd)
         }
         break;
 
-    /* View */
-    case AG_CMD_ZOOM_IN:
-        app->zoom_pct = ag_clamp(app->zoom_pct + (app->zoom_pct >= 200 ? 100 : 25), 25, 800);
+    /* View & Enhanced On-Screen Scaling */
+    case AG_CMD_ZOOM_IN:        app->zoom_pct = next_zoom(app->zoom_pct, 1);  app->dirty_render = 1; break;
+    case AG_CMD_ZOOM_OUT:       app->zoom_pct = next_zoom(app->zoom_pct, -1); app->dirty_render = 1; break;
+    case AG_CMD_ZOOM_100:       app->zoom_pct = 100; app->pan_x = 0; app->pan_y = 0; app->dirty_render = 1; break;
+    case AG_CMD_ZOOM_200:       app->zoom_pct = 200; app->dirty_render = 1; break;
+    case AG_CMD_ZOOM_400:       app->zoom_pct = 400; app->dirty_render = 1; break;
+    case AG_CMD_ZOOM_FIT:       fit_zoom(app, 0, 0); app->dirty_render = 1; break;
+    case AG_CMD_ZOOM_FIT_WIDTH: fit_zoom(app, 1, 0); app->dirty_render = 1; break;
+    case AG_CMD_ZOOM_FIT_SEL:   fit_zoom(app, 0, 1); app->dirty_render = 1; break;
+    case AG_CMD_TOGGLE_ENHANCED_SCALE:
+        app->opts.enhanced_scaling = !app->opts.enhanced_scaling;
+        snprintf(app->status_msg, sizeof(app->status_msg), "On-Screen Scaling: %s",
+                 app->opts.enhanced_scaling ? "Enhanced 16.8 Bilinear Smooth" : "Nearest Pixel-Exact");
         app->dirty_render = 1;
         break;
-    case AG_CMD_ZOOM_OUT:
-        app->zoom_pct = ag_clamp(app->zoom_pct - (app->zoom_pct > 200 ? 100 : 25), 25, 800);
+    case AG_CMD_DPI_CYCLE:
+        if (app->opts.screen_dpi == 72) app->opts.screen_dpi = 96;
+        else if (app->opts.screen_dpi == 96) app->opts.screen_dpi = 120;
+        else if (app->opts.screen_dpi == 120) app->opts.screen_dpi = 144;
+        else app->opts.screen_dpi = 72;
+        snprintf(app->status_msg, sizeof(app->status_msg), "Screen DPI Scaling: %d DPI", app->opts.screen_dpi);
         app->dirty_render = 1;
         break;
-    case AG_CMD_ZOOM_100: app->zoom_pct = 100; app->pan_x = 0; app->pan_y = 0; app->dirty_render = 1; break;
-    case AG_CMD_ZOOM_200: app->zoom_pct = 200; app->dirty_render = 1; break;
-    case AG_CMD_ZOOM_400: app->zoom_pct = 400; app->dirty_render = 1; break;
-    case AG_CMD_ZOOM_FIT: fit_zoom(app); app->dirty_render = 1; break;
+    case AG_CMD_TOGGLE_ASPECT_2X:
+        app->opts.aspect_2x = !app->opts.aspect_2x;
+        snprintf(app->status_msg, sizeof(app->status_msg), "AGA 2:1 Aspect Ratio Correction: %s",
+                 app->opts.aspect_2x ? "ON" : "OFF");
+        app->dirty_render = 1;
+        break;
     case AG_CMD_TOGGLE_GRID:   app->opts.show_grid   = !app->opts.show_grid;   app->dirty_render = 1; break;
     case AG_CMD_TOGGLE_RULERS: app->opts.show_rulers = !app->opts.show_rulers; app->dirty_render = 1; break;
     case AG_CMD_TOGGLE_DOCKS:  app->opts.show_docks  = !app->opts.show_docks;  app->dirty_render = 1; break;
@@ -418,6 +452,20 @@ void ag_exec_cmd(AgApp *app, int cmd)
     case AG_CMD_TAB_SELECT:  app->ribbon_tab = AG_TAB_SELECT;  app->dirty_render = 1; break;
     case AG_CMD_TAB_LAYERS:  app->ribbon_tab = AG_TAB_LAYERS;  app->dirty_render = 1; break;
     case AG_CMD_TAB_FILTERS: app->ribbon_tab = AG_TAB_FILTERS; app->dirty_render = 1; break;
+
+    /* ARexx */
+    case AG_CMD_AREXX_RUN:
+        ag_strlcpy(path, "Rexx/demo.rexx", sizeof(path));
+        if (app->plat_file_req && app->plat_file_req(app, "Run ARexx Script (.rexx)", 0, path, sizeof(path))) {
+            ag_arexx_run_file(app, path, reply, sizeof(reply));
+        } else {
+            ag_arexx_run_macro(app, 1);
+        }
+        break;
+    case AG_CMD_AREXX_M1: ag_arexx_run_macro(app, 1); break;
+    case AG_CMD_AREXX_M2: ag_arexx_run_macro(app, 2); break;
+    case AG_CMD_AREXX_M3: ag_arexx_run_macro(app, 3); break;
+    case AG_CMD_AREXX_M4: ag_arexx_run_macro(app, 4); break;
     default:
         break;
     }
@@ -433,9 +481,9 @@ void ag_handle_mouse_down(AgApp *app, int mx, int my, int btn, int dbl, uint32_t
     (void)dbl;
     if (!app) return;
 
-    /* Ribbon Tabs */
+    /* Ribbon Tabs (with 16x16 icon widths) */
     if (app->opts.show_ribbon && pt_in(app->rc_ribbon_tabs, mx, my)) {
-        static const int tab_w[AG_TAB_COUNT] = { 104, 112, 128, 136, 120 };
+        static const int tab_w[AG_TAB_COUNT] = { 122, 130, 146, 154, 138 };
         int x = 4, i;
         for (i = 0; i < AG_TAB_COUNT; i++) {
             if (mx >= x && mx < x + tab_w[i]) {
@@ -450,29 +498,32 @@ void ag_handle_mouse_down(AgApp *app, int mx, int my, int btn, int dbl, uint32_t
 
     /* Ribbon Icon+Text Buttons */
     if (app->opts.show_ribbon && pt_in(app->rc_ribbon_bar, mx, my)) {
-        static const int cmds_file[]   = { AG_CMD_NEW, AG_CMD_OPEN, AG_CMD_SAVE_XCF, AG_CMD_EXPORT_PNG, AG_CMD_EXPORT_ILBM, AG_CMD_CUT, AG_CMD_COPY, AG_CMD_PASTE, AG_CMD_UNDO, AG_CMD_REDO, AG_CMD_ZOOM_OUT, AG_CMD_ZOOM_100, AG_CMD_ZOOM_IN, AG_CMD_TOGGLE_GRID };
-        static const int cmds_paint[]  = { AG_CMD_TOOL_BASE+AG_TOOL_BRUSH, AG_CMD_TOOL_BASE+AG_TOOL_PENCIL, AG_CMD_TOOL_BASE+AG_TOOL_AIRBRUSH, AG_CMD_TOOL_BASE+AG_TOOL_ERASER, AG_CMD_TOOL_BASE+AG_TOOL_BUCKET, AG_CMD_TOOL_BASE+AG_TOOL_GRADIENT, AG_CMD_TOOL_BASE+AG_TOOL_CLONE, AG_CMD_TOOL_BASE+AG_TOOL_SMUDGE, AG_CMD_TOOL_BASE+AG_TOOL_DODGE, AG_CMD_TOOL_BASE+AG_TOOL_PATH, AG_CMD_TOOL_BASE+AG_TOOL_TEXT, AG_CMD_TOOL_BASE+AG_TOOL_EYEDROP, AG_CMD_COL_SWAP_FGBG };
-        static const int cmds_select[] = { AG_CMD_TOOL_BASE+AG_TOOL_RECT_SEL, AG_CMD_TOOL_BASE+AG_TOOL_ELLIPSE_SEL, AG_CMD_TOOL_BASE+AG_TOOL_LASSO_SEL, AG_CMD_TOOL_BASE+AG_TOOL_WAND_SEL, AG_CMD_SEL_ALL, AG_CMD_SEL_NONE, AG_CMD_SEL_INVERT, AG_CMD_TOOL_BASE+AG_TOOL_CROP, AG_CMD_TOOL_BASE+AG_TOOL_MOVE, AG_CMD_IMG_FLIP_H, AG_CMD_IMG_FLIP_V, AG_CMD_IMG_ROTATE_CW, AG_CMD_IMG_SCALE_HALF };
+        static const int cmds_file[]   = { AG_CMD_NEW, AG_CMD_OPEN, AG_CMD_SAVE_XCF, AG_CMD_IMPORT_DT, AG_CMD_EXPORT_PNG, AG_CMD_EXPORT_ILBM, AG_CMD_CUT, AG_CMD_COPY, AG_CMD_PASTE, AG_CMD_CLIP_UNIT_CYCLE, AG_CMD_UNDO, AG_CMD_REDO, AG_CMD_TOGGLE_ENHANCED_SCALE, AG_CMD_AREXX_RUN, AG_CMD_TOGGLE_GRID };
+        static const int cmds_paint[]  = { AG_CMD_TOOL_BASE+AG_TOOL_BRUSH, AG_CMD_TOOL_BASE+AG_TOOL_PENCIL, AG_CMD_TOOL_BASE+AG_TOOL_AIRBRUSH, AG_CMD_TOOL_BASE+AG_TOOL_ERASER, AG_CMD_TOOL_BASE+AG_TOOL_BUCKET, AG_CMD_TOOL_BASE+AG_TOOL_GRADIENT, AG_CMD_TOOL_BASE+AG_TOOL_CLONE, AG_CMD_TOOL_BASE+AG_TOOL_SMUDGE, AG_CMD_TOOL_BASE+AG_TOOL_DODGE, AG_CMD_TOOL_BASE+AG_TOOL_PATH, AG_CMD_TOOL_BASE+AG_TOOL_TEXT, AG_CMD_TOOL_BASE+AG_TOOL_EYEDROP, AG_CMD_COL_SWAP_FGBG, AG_CMD_AREXX_M3 };
+        static const int cmds_select[] = { AG_CMD_TOOL_BASE+AG_TOOL_RECT_SEL, AG_CMD_TOOL_BASE+AG_TOOL_ELLIPSE_SEL, AG_CMD_TOOL_BASE+AG_TOOL_LASSO_SEL, AG_CMD_TOOL_BASE+AG_TOOL_WAND_SEL, AG_CMD_SEL_ALL, AG_CMD_SEL_NONE, AG_CMD_SEL_INVERT, AG_CMD_EXPORT_DT_SEL, AG_CMD_TOOL_BASE+AG_TOOL_CROP, AG_CMD_TOOL_BASE+AG_TOOL_MOVE, AG_CMD_IMG_FLIP_H, AG_CMD_IMG_FLIP_V, AG_CMD_IMG_ROTATE_CW, AG_CMD_IMG_SCALE_HALF };
         static const int cmds_layers[] = { AG_CMD_LAYER_NEW, AG_CMD_LAYER_NEW_VECTOR, AG_CMD_LAYER_NEW_TEXT, AG_CMD_LAYER_DUP, AG_CMD_LAYER_DEL, AG_CMD_LAYER_RASTERIZE, AG_CMD_IMG_FLATTEN, AG_CMD_COL_BRIGHT_UP, AG_CMD_COL_CONTRAST_UP, AG_CMD_COL_VIBRANCE_UP, AG_CMD_COL_INVERT, AG_CMD_COL_DESATURATE, AG_CMD_COL_AUTO_LEVELS };
-        static const int cmds_flt[]    = { AG_CMD_FLT_BLUR, AG_CMD_FLT_SHARPEN, AG_CMD_FLT_EMBOSS, AG_CMD_FLT_EDGE, AG_CMD_FLT_POSTERIZE, AG_CMD_FLT_PIXELIZE, AG_CMD_FLT_NOISE, AG_CMD_COL_SEPIA, AG_CMD_FLT_VIGNETTE, AG_CMD_FLT_DROP_SHADOW, AG_CMD_FLT_NDE_TOGGLE, AG_CMD_FLT_NDE_CLEAR };
+        static const int cmds_flt[]    = { AG_CMD_FLT_BLUR, AG_CMD_FLT_SHARPEN, AG_CMD_FLT_EMBOSS, AG_CMD_FLT_EDGE, AG_CMD_FLT_POSTERIZE, AG_CMD_FLT_PIXELIZE, AG_CMD_FLT_NOISE, AG_CMD_COL_SEPIA, AG_CMD_FLT_VIGNETTE, AG_CMD_FLT_DROP_SHADOW, AG_CMD_FLT_NDE_TOGGLE, AG_CMD_FLT_NDE_CLEAR, AG_CMD_AREXX_M1 };
         const int *arr = cmds_paint;
-        int cnt = 13;
+        int cnt = 14;
         int idx = (mx - 4) / 57;
-        if (app->ribbon_tab == AG_TAB_FILE)    { arr = cmds_file;   cnt = 14; }
-        else if (app->ribbon_tab == AG_TAB_SELECT)  { arr = cmds_select; cnt = 13; }
-        else if (app->ribbon_tab == AG_TAB_LAYERS)  { arr = cmds_layers; cnt = 13; }
-        else if (app->ribbon_tab == AG_TAB_FILTERS) { arr = cmds_flt;    cnt = 12; }
+        if (app->ribbon_tab == AG_TAB_FILE)        { arr = cmds_file;   cnt = 15; }
+        else if (app->ribbon_tab == AG_TAB_SELECT) { arr = cmds_select; cnt = 14; }
+        else if (app->ribbon_tab == AG_TAB_LAYERS) { arr = cmds_layers; cnt = 13; }
+        else if (app->ribbon_tab == AG_TAB_FILTERS){ arr = cmds_flt;    cnt = 13; }
         if (idx >= 0 && idx < cnt) ag_exec_cmd(app, arr[idx]);
         return;
     }
 
-    /* Status bar zoom buttons */
+    /* Status bar scaling, DPI & zoom controls */
     if (pt_in(app->rc_status_bar, mx, my)) {
-        int zx = app->rc_status_bar.w - 156;
-        if (mx >= zx && mx < zx + 22)       ag_exec_cmd(app, AG_CMD_ZOOM_OUT);
-        else if (mx >= zx + 25 && mx < zx + 73) ag_exec_cmd(app, AG_CMD_ZOOM_100);
-        else if (mx >= zx + 76 && mx < zx + 98) ag_exec_cmd(app, AG_CMD_ZOOM_IN);
-        else if (mx >= zx + 102 && mx < zx + 146) ag_exec_cmd(app, AG_CMD_ZOOM_FIT);
+        int sx = app->rc_status_bar.w - 284;
+        int zx = app->rc_status_bar.w - 160;
+        if (mx >= sx && mx < sx + 58)            ag_exec_cmd(app, AG_CMD_TOGGLE_ENHANCED_SCALE);
+        else if (mx >= sx + 62 && mx < sx + 114) ag_exec_cmd(app, AG_CMD_DPI_CYCLE);
+        else if (mx >= zx && mx < zx + 22)       ag_exec_cmd(app, AG_CMD_ZOOM_OUT);
+        else if (mx >= zx + 25 && mx < zx + 73)  ag_exec_cmd(app, AG_CMD_ZOOM_100);
+        else if (mx >= zx + 76 && mx < zx + 98)  ag_exec_cmd(app, AG_CMD_ZOOM_IN);
+        else if (mx >= zx + 102 && mx < zx + 150)ag_exec_cmd(app, AG_CMD_ZOOM_FIT);
         return;
     }
 
@@ -523,20 +574,20 @@ void ag_handle_mouse_down(AgApp *app, int mx, int my, int btn, int dbl, uint32_t
         return;
     }
 
-    /* Right Dock: Upper (Layers/Channels/Paths/History) */
+    /* Right Dock: Upper */
     if (app->opts.show_docks && pt_in(app->rc_upper_dock, mx, my)) {
         int rx = app->rc_upper_dock.x, uy = app->rc_upper_dock.y;
         int rw = app->rc_upper_dock.w, uh = app->rc_upper_dock.h;
-        if (my < uy + 19) {
+        if (my < uy + 21) {
             int t = ((mx - rx) * 4) / rw;
             app->upper_dock = (AgUpperDockTab)ag_clamp(t, 0, 3);
             app->dirty_render = 1;
             return;
         }
         if (app->upper_dock == AG_DOCK_LAYERS) {
-            if (my >= uy + 22 && my < uy + 38) {
+            if (my >= uy + 24 && my < uy + 40) {
                 ag_exec_cmd(app, AG_CMD_LAYER_CYCLE_BLEND);
-            } else if (my >= uy + 42 && my < uy + 58) {
+            } else if (my >= uy + 44 && my < uy + 60) {
                 int rel = ag_clamp(mx - (rx + 6), 0, rw - 12);
                 app->img.layers[app->img.active_layer].opacity = (rel * 255) / (rw - 12);
                 app->dirty_composite = 1; app->dirty_render = 1;
@@ -547,8 +598,8 @@ void ag_handle_mouse_down(AgApp *app, int mx, int my, int btn, int dbl, uint32_t
                 };
                 int bi = ((mx - (rx + 4)) * 6) / (rw - 8);
                 if (bi >= 0 && bi < 6) ag_exec_cmd(app, lcmds[bi]);
-            } else if (my >= uy + 62) {
-                int row = (my - (uy + 62)) / 26;
+            } else if (my >= uy + 64) {
+                int row = (my - (uy + 64)) / 26;
                 int li = app->img.layer_count - 1 - row;
                 if (li >= 0 && li < app->img.layer_count) {
                     if (mx >= rx + 7 && mx < rx + 24) {
@@ -561,22 +612,22 @@ void ag_handle_mouse_down(AgApp *app, int mx, int my, int btn, int dbl, uint32_t
                 }
             }
         } else if (app->upper_dock == AG_DOCK_CHANNELS) {
-            int ch = (my - (uy + 24)) / 28;
+            int ch = (my - (uy + 26)) / 28;
             if (ch >= 0 && ch < 4) {
                 app->img.chan_vis[ch] = !app->img.chan_vis[ch];
                 app->dirty_composite = 1; app->dirty_render = 1;
             }
         } else if (app->upper_dock == AG_DOCK_HISTORY) {
-            int hi = (my - (uy + 24)) / 18;
+            int hi = (my - (uy + 26)) / 18;
             if (hi >= 0 && hi < app->undo_count) ag_undo_jump(app, hi + 1);
         }
         return;
     }
 
-    /* Right Dock: Lower (Colors/Brushes/Swatches/Histogram) */
+    /* Right Dock: Lower */
     if (app->opts.show_docks && pt_in(app->rc_lower_dock, mx, my)) {
         int rx = app->rc_lower_dock.x, ly = app->rc_lower_dock.y, rw = app->rc_lower_dock.w;
-        if (my < ly + 19) {
+        if (my < ly + 21) {
             int t = ((mx - rx) * 4) / rw;
             app->lower_dock = (AgLowerDockTab)ag_clamp(t, 0, 3);
             app->dirty_render = 1;
@@ -586,22 +637,22 @@ void ag_handle_mouse_down(AgApp *app, int mx, int my, int btn, int dbl, uint32_t
             int rel = ag_clamp(mx - (rx + 8), 0, rw - 16);
             int val = (rel * 255) / (rw - 16);
             uint32_t c = app->tool.fg_color;
-            if (my >= ly + 26 && my < ly + 42)      c = (c & 0xFF00FFFFU) | ((uint32_t)val << 16);
-            else if (my >= ly + 48 && my < ly + 64) c = (c & 0xFFFF00FFU) | ((uint32_t)val << 8);
-            else if (my >= ly + 70 && my < ly + 86) c = (c & 0xFFFFFF00U) | (uint32_t)val;
+            if (my >= ly + 28 && my < ly + 44)      c = (c & 0xFF00FFFFU) | ((uint32_t)val << 16);
+            else if (my >= ly + 50 && my < ly + 66) c = (c & 0xFFFF00FFU) | ((uint32_t)val << 8);
+            else if (my >= ly + 72 && my < ly + 88) c = (c & 0xFFFFFF00U) | (uint32_t)val;
             app->tool.fg_color = c;
             app->dirty_render = 1;
         } else if (app->lower_dock == AG_LDOCK_BRUSHES) {
-            int col = (mx - (rx + 8)) / 48;
-            int row = (my - (ly + 26)) / 44;
+            int col = (mx - (rx + 8)) / 50;
+            int row = (my - (ly + 28)) / 44;
             int bi = row * 4 + col;
             if (col >= 0 && col < 4 && row >= 0 && bi >= 0 && bi < AG_BRUSH_COUNT) {
                 app->tool.brush_shape = (AgBrushShape)bi;
                 app->dirty_render = 1;
             }
         } else if (app->lower_dock == AG_LDOCK_SWATCHES) {
-            int col = (mx - (rx + 8)) / 24;
-            int row = (my - (ly + 26)) / 24;
+            int col = (mx - (rx + 8)) / 25;
+            int row = (my - (ly + 28)) / 25;
             int si = row * 8 + col;
             if (col >= 0 && col < 8 && row >= 0 && si >= 0 && si < AG_PALETTE_SIZE) {
                 if (btn == 1 || (mods & AG_MOD_SHIFT)) app->tool.bg_color = app->palette[si];
@@ -760,7 +811,6 @@ void ag_handle_key(AgApp *app, int special_key, char ch, uint32_t mods)
         return;
     }
 
-    /* GIMP standard single-key shortcuts */
     if ((mods & (AG_MOD_CTRL | AG_MOD_AMIGA)) == 0) {
         switch (ch) {
         case 'm': case 'M': ag_exec_cmd(app, AG_CMD_TOOL_BASE + AG_TOOL_MOVE); break;

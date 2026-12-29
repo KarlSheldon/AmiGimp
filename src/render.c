@@ -61,7 +61,7 @@ static void ic_line(uint32_t *ic, int x0, int y0, int x1, int y1, uint32_t col)
 void ag_build_icons(void)
 {
     int i, y, x;
-    const uint32_t W = 0xFFEAEFF5U, B = 0xFF5BA4F8U, Y = 0xFFF5C242U, R = 0xFFEB5757U, G = 0xFF6FCF97U, D = 0xFF8C96A8U;
+    const uint32_t W = 0xFFEAEFF5U, B = 0xFF5BA4F8U, Y = 0xFFF5C242U, R = 0xFFEB5757U, G = 0xFF6FCF97U, D = 0xFF8C96A8U, P = 0xFFC084FCU;
     if (s_icons_built) return;
     memset(s_icons, 0, sizeof(s_icons));
 
@@ -81,6 +81,11 @@ void ag_build_icons(void)
     ic_line(s_icons[AG_ICON_EXPORT], 7, 8, 14, 8, G);
     ic_line(s_icons[AG_ICON_EXPORT], 11, 5, 14, 8, G);
     ic_line(s_icons[AG_ICON_EXPORT], 11, 11, 14, 8, G);
+    /* IMPORT (DataTypes) */
+    ic_rect(s_icons[AG_ICON_IMPORT], 5, 3, 13, 13, W, 0);
+    ic_line(s_icons[AG_ICON_IMPORT], 1, 8, 9, 8, B);
+    ic_line(s_icons[AG_ICON_IMPORT], 6, 5, 9, 8, B);
+    ic_line(s_icons[AG_ICON_IMPORT], 6, 11, 9, 8, B);
     /* CUT */
     ic_line(s_icons[AG_ICON_CUT], 4, 3, 12, 11, W);
     ic_line(s_icons[AG_ICON_CUT], 12, 3, 4, 11, W);
@@ -111,6 +116,12 @@ void ag_build_icons(void)
     ic_line(s_icons[AG_ICON_ZOOM_IN], 4, 6, 8, 6, W);
     ic_line(s_icons[AG_ICON_ZOOM_OUT], 4, 6, 8, 6, W);
     ic_rect(s_icons[AG_ICON_ZOOM_FIT], 4, 4, 8, 8, Y, 0);
+    /* ENHANCED SCALING */
+    ic_rect(s_icons[AG_ICON_SCALE_SMOOTH], 2, 2, 13, 13, B, 0);
+    ic_rect(s_icons[AG_ICON_SCALE_SMOOTH], 4, 4, 8, 8, G, 1);
+    ic_line(s_icons[AG_ICON_SCALE_SMOOTH], 8, 8, 12, 12, Y);
+    ic_line(s_icons[AG_ICON_SCALE_SMOOTH], 10, 12, 12, 12, Y);
+    ic_line(s_icons[AG_ICON_SCALE_SMOOTH], 12, 10, 12, 12, Y);
     /* GRID */
     for (i = 2; i <= 14; i += 4) {
         ic_line(s_icons[AG_ICON_GRID], i, 2, i, 14, D);
@@ -193,7 +204,7 @@ void ag_build_icons(void)
     ic_line(s_icons[AG_ICON_TEXT], 3, 3, 12, 3, W);
     ic_line(s_icons[AG_ICON_TEXT], 8, 3, 8, 13, W);
     ic_line(s_icons[AG_ICON_TEXT], 5, 13, 11, 13, W);
-    /* LAYERS */
+    /* LAYERS / CHANNELS / HISTORY / HISTOGRAM / SWATCHES */
     ic_rect(s_icons[AG_ICON_LAYER_NEW], 2, 4, 10, 10, B, 0);
     ic_rect(s_icons[AG_ICON_LAYER_NEW], 5, 7, 13, 13, G, 0);
     ic_rect(s_icons[AG_ICON_LAYER_VEC], 3, 3, 12, 12, Y, 0);
@@ -202,7 +213,21 @@ void ag_build_icons(void)
     ic_rect(s_icons[AG_ICON_LAYER_DUP], 6, 6, 13, 13, B, 0);
     ic_line(s_icons[AG_ICON_LAYER_DEL], 3, 3, 12, 12, R);
     ic_line(s_icons[AG_ICON_LAYER_DEL], 12, 3, 3, 12, R);
-    /* FLIP / ROTATE / FILTER / COLORS */
+    ic_rect(s_icons[AG_ICON_CHANNELS], 2, 3, 13, 5, R, 1);
+    ic_rect(s_icons[AG_ICON_CHANNELS], 2, 7, 13, 9, G, 1);
+    ic_rect(s_icons[AG_ICON_CHANNELS], 2, 11, 13, 13, B, 1);
+    ic_rect(s_icons[AG_ICON_HISTORY], 3, 3, 12, 12, Y, 0);
+    ic_line(s_icons[AG_ICON_HISTORY], 8, 5, 8, 8, W);
+    ic_line(s_icons[AG_ICON_HISTORY], 8, 8, 11, 9, W);
+    ic_line(s_icons[AG_ICON_HISTOGRAM], 3, 13, 3, 9, B);
+    ic_line(s_icons[AG_ICON_HISTOGRAM], 6, 13, 6, 5, G);
+    ic_line(s_icons[AG_ICON_HISTOGRAM], 9, 13, 9, 3, Y);
+    ic_line(s_icons[AG_ICON_HISTOGRAM], 12, 13, 12, 7, R);
+    ic_rect(s_icons[AG_ICON_SWATCHES], 2, 2, 7, 7, R, 1);
+    ic_rect(s_icons[AG_ICON_SWATCHES], 8, 2, 13, 7, Y, 1);
+    ic_rect(s_icons[AG_ICON_SWATCHES], 2, 8, 7, 13, G, 1);
+    ic_rect(s_icons[AG_ICON_SWATCHES], 8, 8, 13, 13, B, 1);
+    /* FLIP / ROTATE / FILTERS / COLORS / AREXX / CLIPBOARD */
     ic_line(s_icons[AG_ICON_FLIP_H], 8, 2, 8, 13, D);
     ic_rect(s_icons[AG_ICON_FLIP_H], 2, 4, 6, 11, B, 1);
     ic_rect(s_icons[AG_ICON_FLIP_H], 10, 4, 14, 11, W, 0);
@@ -215,9 +240,41 @@ void ag_build_icons(void)
     ic_line(s_icons[AG_ICON_FILTER], 3, 3, 8, 9, B);
     ic_line(s_icons[AG_ICON_FILTER], 13, 3, 8, 9, B);
     ic_line(s_icons[AG_ICON_FILTER], 8, 9, 8, 14, Y);
+    /* BLUR (soft drop) */
+    ic_rect(s_icons[AG_ICON_BLUR], 6, 3, 9, 12, B, 1);
+    ic_rect(s_icons[AG_ICON_BLUR], 4, 6, 11, 11, 0xFF93C5FDU, 0);
+    /* SHARPEN (triangle) */
+    ic_line(s_icons[AG_ICON_SHARPEN], 8, 2, 3, 13, Y);
+    ic_line(s_icons[AG_ICON_SHARPEN], 8, 2, 13, 13, Y);
+    ic_line(s_icons[AG_ICON_SHARPEN], 3, 13, 13, 13, Y);
+    /* EMBOSS (bevel square) */
+    ic_rect(s_icons[AG_ICON_EMBOSS], 3, 3, 12, 12, D, 1);
+    ic_line(s_icons[AG_ICON_EMBOSS], 3, 3, 12, 3, W);
+    ic_line(s_icons[AG_ICON_EMBOSS], 3, 3, 3, 12, W);
+    /* EDGE (outline diamond) */
+    ic_line(s_icons[AG_ICON_EDGE], 8, 2, 14, 8, G);
+    ic_line(s_icons[AG_ICON_EDGE], 14, 8, 8, 14, G);
+    ic_line(s_icons[AG_ICON_EDGE], 8, 14, 2, 8, G);
+    ic_line(s_icons[AG_ICON_EDGE], 2, 8, 8, 2, G);
+    /* VIGNETTE */
+    ic_rect(s_icons[AG_ICON_VIGNETTE], 2, 2, 13, 13, D, 0);
+    ic_rect(s_icons[AG_ICON_VIGNETTE], 5, 5, 10, 10, W, 1);
+    /* SHADOW */
+    ic_rect(s_icons[AG_ICON_SHADOW], 5, 5, 13, 13, D, 1);
+    ic_rect(s_icons[AG_ICON_SHADOW], 2, 2, 10, 10, W, 1);
+    /* COLORS */
     ic_rect(s_icons[AG_ICON_COLORS], 2, 2, 8, 8, R, 1);
     ic_rect(s_icons[AG_ICON_COLORS], 7, 4, 13, 10, G, 1);
     ic_rect(s_icons[AG_ICON_COLORS], 4, 7, 10, 13, B, 1);
+    /* AREXX (lightning/script) */
+    ic_line(s_icons[AG_ICON_AREXX], 10, 2, 5, 8, P);
+    ic_line(s_icons[AG_ICON_AREXX], 5, 8, 10, 8, Y);
+    ic_line(s_icons[AG_ICON_AREXX], 10, 8, 6, 14, P);
+    /* CLIPBOARD */
+    ic_rect(s_icons[AG_ICON_CLIPBOARD], 3, 3, 12, 14, B, 0);
+    ic_rect(s_icons[AG_ICON_CLIPBOARD], 5, 1, 10, 4, Y, 1);
+    ic_line(s_icons[AG_ICON_CLIPBOARD], 5, 7, 10, 7, W);
+    ic_line(s_icons[AG_ICON_CLIPBOARD], 5, 10, 10, 10, W);
 
     s_icons_built = 1;
 }
@@ -320,16 +377,16 @@ void ag_layout_ui(AgApp *app)
     int top_y = 0;
     int status_h = 22;
     int left_w = app->opts.show_docks ? 172 : 0;
-    int right_w = app->opts.show_docks ? 216 : 0;
+    int right_w = app->opts.show_docks ? 228 : 0;
 
-    if (w < 640) { left_w = app->opts.show_docks ? 136 : 0; right_w = app->opts.show_docks ? 168 : 0; }
+    if (w < 640) { left_w = app->opts.show_docks ? 136 : 0; right_w = app->opts.show_docks ? 176 : 0; }
 
     if (app->opts.show_ribbon) {
         app->rc_ribbon_tabs.x = 0; app->rc_ribbon_tabs.y = 0;
-        app->rc_ribbon_tabs.w = w; app->rc_ribbon_tabs.h = 20;
-        app->rc_ribbon_bar.x  = 0; app->rc_ribbon_bar.y  = 20;
+        app->rc_ribbon_tabs.w = w; app->rc_ribbon_tabs.h = 22;
+        app->rc_ribbon_bar.x  = 0; app->rc_ribbon_bar.y  = 22;
         app->rc_ribbon_bar.w  = w; app->rc_ribbon_bar.h  = 40;
-        top_y = 60;
+        top_y = 62;
     } else {
         memset(&app->rc_ribbon_tabs, 0, sizeof(app->rc_ribbon_tabs));
         memset(&app->rc_ribbon_bar, 0, sizeof(app->rc_ribbon_bar));
@@ -366,7 +423,7 @@ void ag_layout_ui(AgApp *app)
     app->rc_status_bar.w = w; app->rc_status_bar.h = status_h;
 }
 
-/* ---- Ribbon Definitions (Icon + Text Buttons) ---- */
+/* ---- Ribbon Definitions (Icon + Text Buttons on Every Tab) ---- */
 typedef struct AgRibbonBtn {
     int         cmd;
     int         icon;
@@ -374,20 +431,21 @@ typedef struct AgRibbonBtn {
 } AgRibbonBtn;
 
 static const AgRibbonBtn s_rib_file[] = {
-    { AG_CMD_NEW,         AG_ICON_NEW,      "New"   },
-    { AG_CMD_OPEN,        AG_ICON_OPEN,     "Open"  },
-    { AG_CMD_SAVE_XCF,    AG_ICON_SAVE,     "XCF"   },
-    { AG_CMD_EXPORT_PNG,  AG_ICON_EXPORT,   "PNG"   },
-    { AG_CMD_EXPORT_ILBM, AG_ICON_EXPORT,   "ILBM"  },
-    { AG_CMD_CUT,         AG_ICON_CUT,      "Cut"   },
-    { AG_CMD_COPY,        AG_ICON_COPY,     "Copy"  },
-    { AG_CMD_PASTE,       AG_ICON_PASTE,    "Paste" },
-    { AG_CMD_UNDO,        AG_ICON_UNDO,     "Undo"  },
-    { AG_CMD_REDO,        AG_ICON_REDO,     "Redo"  },
-    { AG_CMD_ZOOM_OUT,    AG_ICON_ZOOM_OUT, "Z-"    },
-    { AG_CMD_ZOOM_100,    AG_ICON_ZOOM_FIT, "100%"  },
-    { AG_CMD_ZOOM_IN,     AG_ICON_ZOOM_IN,  "Z+"    },
-    { AG_CMD_TOGGLE_GRID, AG_ICON_GRID,     "Grid"  },
+    { AG_CMD_NEW,                  AG_ICON_NEW,          "New"    },
+    { AG_CMD_OPEN,                 AG_ICON_OPEN,         "Open"   },
+    { AG_CMD_SAVE_XCF,             AG_ICON_SAVE,         "XCF"    },
+    { AG_CMD_IMPORT_DT,            AG_ICON_IMPORT,       "ImpDT"  },
+    { AG_CMD_EXPORT_PNG,           AG_ICON_EXPORT,       "PNG"    },
+    { AG_CMD_EXPORT_ILBM,          AG_ICON_EXPORT,       "ILBM"   },
+    { AG_CMD_CUT,                  AG_ICON_CUT,          "Cut"    },
+    { AG_CMD_COPY,                 AG_ICON_COPY,         "Copy"   },
+    { AG_CMD_PASTE,                AG_ICON_PASTE,        "Paste"  },
+    { AG_CMD_CLIP_UNIT_CYCLE,      AG_ICON_CLIPBOARD,    "Clip#"  },
+    { AG_CMD_UNDO,                 AG_ICON_UNDO,         "Undo"   },
+    { AG_CMD_REDO,                 AG_ICON_REDO,         "Redo"   },
+    { AG_CMD_TOGGLE_ENHANCED_SCALE,AG_ICON_SCALE_SMOOTH, "Scale"  },
+    { AG_CMD_AREXX_RUN,            AG_ICON_AREXX,        "ARexx"  },
+    { AG_CMD_TOGGLE_GRID,          AG_ICON_GRID,         "Grid"   },
     { 0, 0, NULL }
 };
 
@@ -405,6 +463,7 @@ static const AgRibbonBtn s_rib_paint[] = {
     { AG_CMD_TOOL_BASE + AG_TOOL_TEXT,     AG_ICON_TEXT,     "Text"   },
     { AG_CMD_TOOL_BASE + AG_TOOL_EYEDROP,  AG_ICON_EYEDROP,  "Pick"   },
     { AG_CMD_COL_SWAP_FGBG,                AG_ICON_COLORS,   "Swap"   },
+    { AG_CMD_AREXX_M3,                     AG_ICON_AREXX,    "Macro"  },
     { 0, 0, NULL }
 };
 
@@ -416,12 +475,13 @@ static const AgRibbonBtn s_rib_select[] = {
     { AG_CMD_SEL_ALL,                         AG_ICON_RECT_SEL,    "All"    },
     { AG_CMD_SEL_NONE,                        AG_ICON_LAYER_DEL,   "None"   },
     { AG_CMD_SEL_INVERT,                      AG_ICON_COLORS,      "InvSel" },
+    { AG_CMD_EXPORT_DT_SEL,                   AG_ICON_EXPORT,      "ExpSel" },
     { AG_CMD_TOOL_BASE + AG_TOOL_CROP,        AG_ICON_CROP,        "Crop"   },
     { AG_CMD_TOOL_BASE + AG_TOOL_MOVE,        AG_ICON_MOVE,        "Move"   },
     { AG_CMD_IMG_FLIP_H,                      AG_ICON_FLIP_H,      "FlipH"  },
     { AG_CMD_IMG_FLIP_V,                      AG_ICON_FLIP_V,      "FlipV"  },
     { AG_CMD_IMG_ROTATE_CW,                   AG_ICON_ROTATE,      "Rot90"  },
-    { AG_CMD_IMG_SCALE_HALF,                  AG_ICON_ZOOM_OUT,    "50%"    },
+    { AG_CMD_IMG_SCALE_HALF,                  AG_ICON_SCALE_SMOOTH,"50%"    },
     { 0, 0, NULL }
 };
 
@@ -435,26 +495,27 @@ static const AgRibbonBtn s_rib_layers[] = {
     { AG_CMD_IMG_FLATTEN,       AG_ICON_SAVE,      "Flat"   },
     { AG_CMD_COL_BRIGHT_UP,     AG_ICON_DODGE,     "Brit+"  },
     { AG_CMD_COL_CONTRAST_UP,   AG_ICON_COLORS,    "Cont+"  },
-    { AG_CMD_COL_VIBRANCE_UP,   AG_ICON_COLORS,    "Vibr+"  },
+    { AG_CMD_COL_VIBRANCE_UP,   AG_ICON_SWATCHES,  "Vibr+"  },
     { AG_CMD_COL_INVERT,        AG_ICON_COLORS,    "Invert" },
-    { AG_CMD_COL_DESATURATE,    AG_ICON_COLORS,    "Gray"   },
-    { AG_CMD_COL_AUTO_LEVELS,   AG_ICON_COLORS,    "Levels" },
+    { AG_CMD_COL_DESATURATE,    AG_ICON_CHANNELS,  "Gray"   },
+    { AG_CMD_COL_AUTO_LEVELS,   AG_ICON_HISTOGRAM, "Levels" },
     { 0, 0, NULL }
 };
 
 static const AgRibbonBtn s_rib_filters[] = {
-    { AG_CMD_FLT_BLUR,        AG_ICON_FILTER, "Blur"    },
-    { AG_CMD_FLT_SHARPEN,     AG_ICON_FILTER, "Sharp"   },
-    { AG_CMD_FLT_EMBOSS,      AG_ICON_FILTER, "Emboss"  },
-    { AG_CMD_FLT_EDGE,        AG_ICON_FILTER, "Edge"    },
-    { AG_CMD_FLT_POSTERIZE,   AG_ICON_FILTER, "Poster"  },
-    { AG_CMD_FLT_PIXELIZE,    AG_ICON_GRID,   "Pixel"   },
-    { AG_CMD_FLT_NOISE,       AG_ICON_FILTER, "Noise"   },
-    { AG_CMD_COL_SEPIA,       AG_ICON_COLORS, "Sepia"   },
-    { AG_CMD_FLT_VIGNETTE,    AG_ICON_FILTER, "Vign"    },
-    { AG_CMD_FLT_DROP_SHADOW, AG_ICON_FILTER, "Shadow"  },
-    { AG_CMD_FLT_NDE_TOGGLE,  AG_ICON_FILTER, "NDE On"  },
-    { AG_CMD_FLT_NDE_CLEAR,   AG_ICON_LAYER_DEL, "ClrNDE" },
+    { AG_CMD_FLT_BLUR,        AG_ICON_BLUR,      "Blur"    },
+    { AG_CMD_FLT_SHARPEN,     AG_ICON_SHARPEN,   "Sharp"   },
+    { AG_CMD_FLT_EMBOSS,      AG_ICON_EMBOSS,    "Emboss"  },
+    { AG_CMD_FLT_EDGE,        AG_ICON_EDGE,      "Edge"    },
+    { AG_CMD_FLT_POSTERIZE,   AG_ICON_SWATCHES,  "Poster"  },
+    { AG_CMD_FLT_PIXELIZE,    AG_ICON_GRID,      "Pixel"   },
+    { AG_CMD_FLT_NOISE,       AG_ICON_AIRBRUSH,  "Noise"   },
+    { AG_CMD_COL_SEPIA,       AG_ICON_COLORS,    "Sepia"   },
+    { AG_CMD_FLT_VIGNETTE,    AG_ICON_VIGNETTE,  "Vign"    },
+    { AG_CMD_FLT_DROP_SHADOW, AG_ICON_SHADOW,    "Shadow"  },
+    { AG_CMD_FLT_NDE_TOGGLE,  AG_ICON_FILTER,    "NDE On"  },
+    { AG_CMD_FLT_NDE_CLEAR,   AG_ICON_LAYER_DEL, "ClrNDE"  },
+    { AG_CMD_AREXX_M1,        AG_ICON_AREXX,     "Vintage" },
     { 0, 0, NULL }
 };
 
@@ -477,21 +538,25 @@ static void render_ribbon(AgApp *app)
     static const char *tab_names[AG_TAB_COUNT] = {
         "File & Edit", "Paint & Draw", "Select & Xform", "Layers & Colors", "Filters (NDE)"
     };
+    static const int tab_icons[AG_TAB_COUNT] = {
+        AG_ICON_OPEN, AG_ICON_BRUSH, AG_ICON_RECT_SEL, AG_ICON_LAYER_NEW, AG_ICON_FILTER
+    };
     const AgRibbonBtn *btns;
     int i, x = 4;
 
     if (!app->opts.show_ribbon) return;
 
-    /* Tab header strip */
+    /* Tab header strip WITH 16x16 icons on every tab */
     fb_fill(app, app->rc_ribbon_tabs.x, app->rc_ribbon_tabs.y, app->rc_ribbon_tabs.w, app->rc_ribbon_tabs.h, COL_BORDER_DARK);
     for (i = 0; i < AG_TAB_COUNT; i++) {
-        int tw = (int)strlen(tab_names[i]) * 8 + 16;
+        int tw = 24 + (int)strlen(tab_names[i]) * 8 + 10;
         int act = (app->ribbon_tab == (AgRibbonTab)i);
-        fb_bevel(app, x, 2, tw, 18, act ? COL_HEADER : COL_PANEL, act);
-        fb_text(app, x + 8, 7, tab_names[i], act ? COL_TEXT : COL_TEXT_DIM);
+        fb_bevel(app, x, 2, tw, 20, act ? COL_HEADER : COL_PANEL, act);
+        fb_icon(app, x + 4, 4, tab_icons[i]);
+        fb_text(app, x + 24, 8, tab_names[i], act ? COL_TEXT : COL_TEXT_DIM);
         x += tw + 2;
     }
-    fb_text(app, app->fb_w - 168, 7, "AmiGimp 3.2 (68060)", COL_TEXT_DIM);
+    fb_text(app, app->fb_w - 176, 8, "ARexx: AMIGIMP.1", COL_TEXT_DIM);
 
     /* Icon + Text Ribbon Bar */
     fb_fill(app, app->rc_ribbon_bar.x, app->rc_ribbon_bar.y, app->rc_ribbon_bar.w, app->rc_ribbon_bar.h, COL_HEADER);
@@ -507,6 +572,8 @@ static void render_ribbon(AgApp *app)
             active = ((int)app->tool.active_tool == btns[i].cmd - AG_CMD_TOOL_BASE);
         } else if (btns[i].cmd == AG_CMD_TOGGLE_GRID) {
             active = app->opts.show_grid;
+        } else if (btns[i].cmd == AG_CMD_TOGGLE_ENHANCED_SCALE) {
+            active = app->opts.enhanced_scaling;
         }
         fb_bevel(app, x, app->rc_ribbon_bar.y + 3, bw, 34, COL_BTN, active);
         fb_icon(app, x + (bw - 16) / 2, app->rc_ribbon_bar.y + 6, btns[i].icon);
@@ -548,7 +615,6 @@ static void render_left_dock(AgApp *app)
     if (!app->opts.show_docks || app->rc_left_dock.w <= 0) return;
     if (app->rc_left_dock.w < 156) { cols = 3; bw = 36; }
 
-    /* Toolbox Panel */
     fb_fill(app, app->rc_left_dock.x, app->rc_left_dock.y, app->rc_left_dock.w, app->rc_left_dock.h, COL_PANEL);
     fb_fill(app, app->rc_left_dock.x + app->rc_left_dock.w - 1, app->rc_left_dock.y, 1, app->rc_left_dock.h, COL_BORDER_DARK);
 
@@ -566,17 +632,14 @@ static void render_left_dock(AgApp *app)
         fb_icon(app, tx + (bw - 16) / 2, ty + 4, tool_icons[i]);
     }
 
-    /* FG / BG Color Swatches (classic GIMP overlapping squares) */
+    /* FG / BG Color Swatches */
     {
         int swy = app->rc_toolbox.y + app->rc_toolbox.h - 42;
         int swx = app->rc_toolbox.x + 12;
-        /* BG square */
         fb_fill(app, swx + 16, swy + 10, 26, 22, app->tool.bg_color);
         fb_rect(app, swx + 16, swy + 10, 26, 22, COL_TEXT);
-        /* FG square */
         fb_fill(app, swx, swy, 26, 22, app->tool.fg_color);
         fb_rect(app, swx, swy, 26, 22, COL_TEXT);
-        /* Swap & Reset buttons */
         fb_bevel(app, swx + 50, swy + 2, 46, 15, COL_BTN, 0);
         fb_text(app, swx + 56, swy + 6, "Swap", COL_TEXT);
         fb_bevel(app, swx + 50, swy + 19, 46, 15, COL_BTN, 0);
@@ -591,7 +654,6 @@ static void render_left_dock(AgApp *app)
         fb_fill(app, app->rc_toolopts.x, oy, app->rc_toolopts.w - 1, 18, COL_HEADER);
         fb_text_clip(app, ox, oy + 5, ow / 8, ag_tool_name(app->tool.active_tool), COL_ACCENT);
 
-        /* Paint Mode cycle button */
         snprintf(buf, sizeof(buf), "Mode: %s", ag_blend_name(app->tool.paint_mode));
         fb_bevel(app, ox, oy + 24, ow, 18, COL_BTN, 0);
         fb_text_clip(app, ox + 4, oy + 29, (ow - 8) / 8, buf, COL_TEXT);
@@ -601,7 +663,6 @@ static void render_left_dock(AgApp *app)
         render_slider(app, ox, oy + 92, ow, "Hard",    app->tool.hardness, 100);
         render_slider(app, ox, oy + 114, ow, "Tol",    app->tool.tolerance, 255);
 
-        /* Brush Shape cycle button */
         {
             static const char *bnames[AG_BRUSH_COUNT] = {
                 "Round Soft", "Round Hard", "Square", "Callig",
@@ -626,25 +687,27 @@ static void render_right_dock(AgApp *app)
     fb_fill(app, rx, ry, rw, app->rc_right_dock.h, COL_PANEL);
     fb_fill(app, rx, ry, 1, app->rc_right_dock.h, COL_BORDER_DARK);
 
-    /* ---- Upper Dock: Layers | Channels | Paths | History ---- */
+    /* ---- Upper Dock: Icon + Label Tabs (Layers | Chan | Paths | Hist) ---- */
     {
-        static const char *utabs[4] = { "Layers", "Chan", "Paths", "Hist" };
+        static const char *utabs[4] = { "Lyr", "Chn", "Vec", "Hst" };
+        static const int   uicons[4] = { AG_ICON_LAYER_NEW, AG_ICON_CHANNELS, AG_ICON_PATH, AG_ICON_HISTORY };
         int tx = rx + 2, i;
         int uy = app->rc_upper_dock.y;
         int uh = app->rc_upper_dock.h;
-        fb_fill(app, rx + 1, uy, rw - 1, 18, COL_BORDER_DARK);
+        fb_fill(app, rx + 1, uy, rw - 1, 20, COL_BORDER_DARK);
         for (i = 0; i < 4; i++) {
             int tw = (rw - 10) / 4;
             int act = (app->upper_dock == (AgUpperDockTab)i);
-            fb_bevel(app, tx, uy + 1, tw, 17, act ? COL_HEADER : COL_PANEL, act);
-            fb_text_clip(app, tx + 3, uy + 6, tw / 8, utabs[i], act ? COL_TEXT : COL_TEXT_DIM);
+            fb_bevel(app, tx, uy + 1, tw, 19, act ? COL_HEADER : COL_PANEL, act);
+            fb_icon(app, tx + 2, uy + 3, uicons[i]);
+            fb_text_clip(app, tx + 20, uy + 7, (tw - 22) / 8, utabs[i], act ? COL_TEXT : COL_TEXT_DIM);
             tx += tw + 2;
         }
 
         if (app->upper_dock == AG_DOCK_LAYERS) {
             AgLayer *act_ly = (app->img.layer_count > 0) ? &app->img.layers[app->img.active_layer] : NULL;
             char buf[48];
-            int ycur = uy + 22;
+            int ycur = uy + 24;
             if (act_ly) {
                 snprintf(buf, sizeof(buf), "Blend: %s", ag_blend_name(act_ly->blend));
                 fb_bevel(app, rx + 6, ycur, rw - 12, 16, COL_BTN, 0);
@@ -653,7 +716,6 @@ static void render_right_dock(AgApp *app)
                 render_slider(app, rx + 6, ycur, rw - 12, "Layer Op", (act_ly->opacity * 100) / 255, 100);
                 ycur += 20;
             }
-            /* Layer stack (topmost first, like GIMP) */
             for (i = app->img.layer_count - 1; i >= 0; i--) {
                 AgLayer *ly = &app->img.layers[i];
                 int is_sel = (i == app->img.active_layer);
@@ -662,10 +724,8 @@ static void render_right_dock(AgApp *app)
                 if (ycur + row_h > uy + uh - 26) break;
                 fb_fill(app, rx + 4, ycur, rw - 8, row_h - 2, is_sel ? COL_BTN_ACTIVE : COL_PANEL_ALT);
                 fb_rect(app, rx + 4, ycur, rw - 8, row_h - 2, is_sel ? COL_ACCENT : COL_BORDER_DARK);
-                /* Eye toggle */
                 fb_bevel(app, rx + 7, ycur + 4, 16, 16, COL_BTN, ly->visible);
                 fb_text(app, rx + 11, ycur + 8, ly->visible ? "V" : "-", COL_TEXT);
-                /* Mini 22x16 thumbnail */
                 for (ty = 0; ty < 16; ty++) {
                     int sy = (ty * ly->h) / 16;
                     for (txp = 0; txp < 22; txp++) {
@@ -679,7 +739,6 @@ static void render_right_dock(AgApp *app)
                         }
                     }
                 }
-                /* Layer name + GIMP 3.2 type badge */
                 {
                     const char *badge = (ly->type == AG_LAYER_VECTOR) ? (ly->rasterized ? "[R]" : "[V]") :
                                         (ly->type == AG_LAYER_TEXT)   ? (ly->rasterized ? "[R]" : "[T]") :
@@ -689,7 +748,6 @@ static void render_right_dock(AgApp *app)
                 }
                 ycur += row_h;
             }
-            /* Bottom layer action buttons */
             {
                 static const char *lbtns[6] = { "+New", "+Vec", "+Txt", "Dup", "Up", "Del" };
                 int by = uy + uh - 22;
@@ -705,7 +763,7 @@ static void render_right_dock(AgApp *app)
             static const char *cnames[4] = { "Red", "Green", "Blue", "Alpha" };
             static const uint32_t ccols[4] = { 0xFFEF4444U, 0xFF22C55EU, 0xFF3B82F6U, 0xFFCBD5E1U };
             for (i = 0; i < 4; i++) {
-                int cy = uy + 24 + i * 28;
+                int cy = uy + 26 + i * 28;
                 fb_fill(app, rx + 6, cy, rw - 12, 24, COL_PANEL_ALT);
                 fb_bevel(app, rx + 10, cy + 4, 16, 16, COL_BTN, app->img.chan_vis[i]);
                 fb_text(app, rx + 14, cy + 8, app->img.chan_vis[i] ? "V" : "-", COL_TEXT);
@@ -713,7 +771,7 @@ static void render_right_dock(AgApp *app)
                 fb_text(app, rx + 54, cy + 8, cnames[i], COL_TEXT);
             }
         } else if (app->upper_dock == AG_DOCK_PATHS) {
-            int cy = uy + 24;
+            int cy = uy + 26;
             fb_text(app, rx + 8, cy, "GIMP 3.2 Vector Layers", COL_ACCENT);
             cy += 18;
             for (i = 0; i < app->img.layer_count; i++) {
@@ -725,7 +783,7 @@ static void render_right_dock(AgApp *app)
                 }
             }
         } else if (app->upper_dock == AG_DOCK_HISTORY) {
-            int cy = uy + 24;
+            int cy = uy + 26;
             for (i = 0; i < app->undo_count; i++) {
                 int cur = (i == app->undo_pos - 1);
                 if (cy + 18 > uy + uh - 6) break;
@@ -737,18 +795,20 @@ static void render_right_dock(AgApp *app)
         }
     }
 
-    /* ---- Lower Dock: Colors | Brushes | Swatches | Histogram ---- */
+    /* ---- Lower Dock: Icon + Label Tabs (Color | Brush | Swat | Hist) ---- */
     {
-        static const char *ltabs[4] = { "Color", "Brush", "Swat", "Hist" };
+        static const char *ltabs[4] = { "Col", "Brs", "Swt", "Hst" };
+        static const int   licons[4] = { AG_ICON_COLORS, AG_ICON_BRUSH, AG_ICON_SWATCHES, AG_ICON_HISTOGRAM };
         int tx = rx + 2, i;
         int ly = app->rc_lower_dock.y;
         int lh = app->rc_lower_dock.h;
-        fb_fill(app, rx + 1, ly, rw - 1, 18, COL_BORDER_DARK);
+        fb_fill(app, rx + 1, ly, rw - 1, 20, COL_BORDER_DARK);
         for (i = 0; i < 4; i++) {
             int tw = (rw - 10) / 4;
             int act = (app->lower_dock == (AgLowerDockTab)i);
-            fb_bevel(app, tx, ly + 1, tw, 17, act ? COL_HEADER : COL_PANEL, act);
-            fb_text_clip(app, tx + 3, ly + 6, tw / 8, ltabs[i], act ? COL_TEXT : COL_TEXT_DIM);
+            fb_bevel(app, tx, ly + 1, tw, 19, act ? COL_HEADER : COL_PANEL, act);
+            fb_icon(app, tx + 2, ly + 3, licons[i]);
+            fb_text_clip(app, tx + 20, ly + 7, (tw - 22) / 8, ltabs[i], act ? COL_TEXT : COL_TEXT_DIM);
             tx += tw + 2;
         }
 
@@ -761,42 +821,42 @@ static void render_right_dock(AgApp *app)
             int c = mx > 0 ? ((mx - r) * 100) / mx : 0;
             int m = mx > 0 ? ((mx - g) * 100) / mx : 0;
             int y = mx > 0 ? ((mx - b) * 100) / mx : 0;
-            int tic = c + m + y + (k * 100) / 255; /* GIMP 3.2 CMYK Total Ink Coverage */
+            int tic = c + m + y + (k * 100) / 255;
             char buf[48];
 
-            render_slider(app, rx + 8, ly + 26, rw - 16, "R", r, 255);
-            render_slider(app, rx + 8, ly + 48, rw - 16, "G", g, 255);
-            render_slider(app, rx + 8, ly + 70, rw - 16, "B", b, 255);
+            render_slider(app, rx + 8, ly + 28, rw - 16, "R", r, 255);
+            render_slider(app, rx + 8, ly + 50, rw - 16, "G", g, 255);
+            render_slider(app, rx + 8, ly + 72, rw - 16, "B", b, 255);
 
-            fb_fill(app, rx + 8, ly + 94, 48, 28, app->tool.fg_color);
-            fb_rect(app, rx + 8, ly + 94, 48, 28, COL_TEXT);
+            fb_fill(app, rx + 8, ly + 96, 48, 28, app->tool.fg_color);
+            fb_rect(app, rx + 8, ly + 96, 48, 28, COL_TEXT);
             snprintf(buf, sizeof(buf), "#%02X%02X%02X", r, g, b);
-            fb_text(app, rx + 64, ly + 98, buf, COL_TEXT);
+            fb_text(app, rx + 64, ly + 100, buf, COL_TEXT);
             snprintf(buf, sizeof(buf), "Ink: %d%%", tic);
-            fb_text(app, rx + 64, ly + 112, buf, COL_TEXT_DIM);
+            fb_text(app, rx + 64, ly + 114, buf, COL_TEXT_DIM);
         } else if (app->lower_dock == AG_LDOCK_BRUSHES) {
             static const char *bn[AG_BRUSH_COUNT] = {
                 "Soft", "Hard", "Sqre", "Call", "Star", "Air", "Char", "Htch"
             };
             for (i = 0; i < AG_BRUSH_COUNT; i++) {
-                int bx = rx + 8 + (i % 4) * 48;
-                int by = ly + 26 + (i / 4) * 44;
+                int bx = rx + 8 + (i % 4) * 50;
+                int by = ly + 28 + (i / 4) * 44;
                 int act = ((int)app->tool.brush_shape == i);
-                if (bx + 44 > rx + rw) continue;
-                fb_bevel(app, bx, by, 44, 38, COL_BTN, act);
+                if (bx + 46 > rx + rw) continue;
+                fb_bevel(app, bx, by, 46, 38, COL_BTN, act);
                 fb_text(app, bx + 6, by + 15, bn[i], COL_TEXT);
             }
         } else if (app->lower_dock == AG_LDOCK_SWATCHES) {
             for (i = 0; i < AG_PALETTE_SIZE; i++) {
-                int sx = rx + 8 + (i % 8) * 24;
-                int sy = ly + 26 + (i / 8) * 24;
-                if (sx + 20 > rx + rw) continue;
-                fb_fill(app, sx, sy, 20, 20, app->palette[i]);
-                fb_rect(app, sx, sy, 20, 20, (app->palette[i] == app->tool.fg_color) ? 0xFFFFFFFFU : COL_BORDER_DARK);
+                int sx = rx + 8 + (i % 8) * 25;
+                int sy = ly + 28 + (i / 8) * 25;
+                if (sx + 21 > rx + rw) continue;
+                fb_fill(app, sx, sy, 21, 21, app->palette[i]);
+                fb_rect(app, sx, sy, 21, 21, (app->palette[i] == app->tool.fg_color) ? 0xFFFFFFFFU : COL_BORDER_DARK);
             }
         } else if (app->lower_dock == AG_LDOCK_HISTOGRAM) {
             uint32_t peak = 1;
-            int hx = rx + 8, hy = ly + 26, hw = rw - 16, hh = lh - 40;
+            int hx = rx + 8, hy = ly + 28, hw = rw - 16, hh = lh - 42;
             if (app->img.hist_dirty) ag_img_compute_histogram(&app->img);
             for (i = 0; i < 64; i++) {
                 if (app->img.hist_l[i] > peak) peak = app->img.hist_l[i];
@@ -815,6 +875,37 @@ static void render_right_dock(AgApp *app)
     }
 }
 
+/* ---- Pure-Integer 16.8 Fixed-Point Bilinear Sample (MC68060-optimized) ---- */
+static uint32_t sample_bilinear_16_8(const uint32_t *src, int w, int h, int fx, int fy)
+{
+    int x0 = fx >> 8, y0 = fy >> 8;
+    int tx = fx & 0xFF, ty = fy & 0xFF;
+    int x1, y1;
+    uint32_t c00, c10, c01, c11;
+    uint32_t itx = (uint32_t)(256 - tx), ity = (uint32_t)(256 - ty);
+    uint32_t w00 = (itx * ity) >> 8;
+    uint32_t w10 = ((uint32_t)tx * ity) >> 8;
+    uint32_t w01 = (itx * (uint32_t)ty) >> 8;
+    uint32_t w11 = ((uint32_t)tx * (uint32_t)ty) >> 8;
+    uint32_t a, r, g, b;
+
+    x0 = ag_clamp(x0, 0, w - 1);
+    y0 = ag_clamp(y0, 0, h - 1);
+    x1 = (x0 + 1 < w) ? x0 + 1 : x0;
+    y1 = (y0 + 1 < h) ? y0 + 1 : y0;
+
+    c00 = src[(size_t)y0 * (size_t)w + (size_t)x0];
+    c10 = src[(size_t)y0 * (size_t)w + (size_t)x1];
+    c01 = src[(size_t)y1 * (size_t)w + (size_t)x0];
+    c11 = src[(size_t)y1 * (size_t)w + (size_t)x1];
+
+    a = (((c00 >> 24) & 0xFFU) * w00 + ((c10 >> 24) & 0xFFU) * w10 + ((c01 >> 24) & 0xFFU) * w01 + ((c11 >> 24) & 0xFFU) * w11) >> 8;
+    r = (((c00 >> 16) & 0xFFU) * w00 + ((c10 >> 16) & 0xFFU) * w10 + ((c01 >> 16) & 0xFFU) * w01 + ((c11 >> 16) & 0xFFU) * w11) >> 8;
+    g = (((c00 >> 8)  & 0xFFU) * w00 + ((c10 >> 8)  & 0xFFU) * w10 + ((c01 >> 8)  & 0xFFU) * w01 + ((c11 >> 8)  & 0xFFU) * w11) >> 8;
+    b = ((c00 & 0xFFU)         * w00 + (c10 & 0xFFU)         * w10 + (c01 & 0xFFU)         * w01 + (c11 & 0xFFU)         * w11) >> 8;
+    return (a << 24) | (r << 16) | (g << 8) | b;
+}
+
 static void render_canvas(AgApp *app)
 {
     int cx = app->rc_canvas_area.x;
@@ -827,24 +918,26 @@ static void render_canvas(AgApp *app)
     int vy = cy + tab_h + ruler;
     int vw = cw - ruler;
     int vh = ch - tab_h - ruler;
+    int dpi_scale = app->opts.screen_dpi > 0 ? app->opts.screen_dpi : 96;
     int disp_w, disp_h, ox, oy;
     int y, x;
     char buf[96];
 
     if (cw <= 0 || ch <= 0) return;
 
-    /* Document Tab Bar (GIMP 3.2 single-window mode) */
+    /* Document Tab Bar */
     fb_fill(app, cx, cy, cw, tab_h, COL_BORDER_DARK);
-    fb_bevel(app, cx + 2, cy + 2, cw > 292 ? 292 : cw - 4, tab_h - 2, COL_HEADER, 1);
+    fb_bevel(app, cx + 2, cy + 2, cw > 296 ? 296 : cw - 4, tab_h - 2, COL_HEADER, 1);
     snprintf(buf, sizeof(buf), "%.22s (%dx%d)%s",
              app->img.filename, app->img.w, app->img.h, app->img.modified ? "*" : "");
     fb_text_clip(app, cx + 8, cy + 7, 35, buf, COL_TEXT);
 
-    /* Canvas Well */
     fb_fill(app, cx, cy + tab_h, cw, ch - tab_h, COL_BG_WELL);
 
-    disp_w = (app->img.w * app->zoom_pct) / 100;
-    disp_h = (app->img.h * app->zoom_pct) / 100;
+    /* Enhanced DPI & AGA 2:1 Aspect Ratio aware canvas dimensions */
+    disp_w = (int)((int64_t)app->img.w * app->zoom_pct * dpi_scale / (100 * 96));
+    disp_h = (int)((int64_t)app->img.h * app->zoom_pct * dpi_scale / (100 * 96));
+    if (app->opts.aspect_2x) disp_h = disp_h / 2;
     if (disp_w < 1) disp_w = 1;
     if (disp_h < 1) disp_h = 1;
     ox = vx + (vw - disp_w) / 2 - app->pan_x;
@@ -856,31 +949,32 @@ static void render_canvas(AgApp *app)
         fb_fill(app, cx, cy + tab_h, ruler, ch - tab_h, COL_RULER_BG);
         fb_fill(app, cx, cy + tab_h + ruler - 1, cw, 1, COL_BORDER_DARK);
         fb_fill(app, cx + ruler - 1, cy + tab_h, 1, ch - tab_h, COL_BORDER_DARK);
-        for (x = vx; x < cx + cw; x += 20) {
-            fb_fill(app, x, cy + tab_h + ruler - 5, 1, 5, COL_RULER_TICK);
-        }
-        for (y = vy; y < cy + ch; y += 20) {
-            fb_fill(app, cx + ruler - 5, y, 5, 1, COL_RULER_TICK);
-        }
+        for (x = vx; x < cx + cw; x += 20) fb_fill(app, x, cy + tab_h + ruler - 5, 1, 5, COL_RULER_TICK);
+        for (y = vy; y < cy + ch; y += 20) fb_fill(app, cx + ruler - 5, y, 5, 1, COL_RULER_TICK);
     }
 
-    /* Blit Composited Image with GIMP Checkerboard Transparency */
+    /* Blit Composited Image (16.8 fixed-point bilinear when Enhanced Scaling is ON) */
     {
         int y0 = ag_clamp(oy, vy, cy + ch);
         int y1 = ag_clamp(oy + disp_h, vy, cy + ch);
         int x0 = ag_clamp(ox, vx, cx + cw);
         int x1 = ag_clamp(ox + disp_w, vx, cx + cw);
+        int use_bilinear = app->opts.enhanced_scaling && (disp_w != app->img.w || disp_h != app->img.h);
 
         for (y = y0; y < y1; y++) {
-            int iy = ((y - oy) * 100) / app->zoom_pct;
+            int fy = (int)(((int64_t)(y - oy) * app->img.h * 256) / disp_h);
+            int iy = fy >> 8;
             uint32_t *dst_row = app->fb + (size_t)y * (size_t)app->fb_w;
             if (iy < 0 || iy >= app->img.h) continue;
             for (x = x0; x < x1; x++) {
-                int ix = ((x - ox) * 100) / app->zoom_pct;
+                int fx = (int)(((int64_t)(x - ox) * app->img.w * 256) / disp_w);
+                int ix = fx >> 8;
                 uint32_t bg, px, out;
                 if (ix < 0 || ix >= app->img.w) continue;
                 bg = (((x >> 3) ^ (y >> 3)) & 1) ? COL_CHECK_A : COL_CHECK_B;
-                px = app->img.composite[(size_t)iy * (size_t)app->img.w + (size_t)ix];
+                px = use_bilinear
+                    ? sample_bilinear_16_8(app->img.composite, app->img.w, app->img.h, fx, fy)
+                    : app->img.composite[(size_t)iy * (size_t)app->img.w + (size_t)ix];
                 out = ((px >> 24) == 255U) ? px : ag_blend_pixel(bg, px, AG_BLEND_NORMAL, 255);
                 if (app->opts.show_grid && ((ix & 15) == 0 || (iy & 15) == 0)) {
                     out = ag_blend_pixel(out, 0x55FFFFFFU, AG_BLEND_NORMAL, 255);
@@ -893,9 +987,7 @@ static void render_canvas(AgApp *app)
                                     !app->img.sel.mask[(size_t)iy * (size_t)app->img.w + (size_t)(ix + 1)] ||
                                     !app->img.sel.mask[(size_t)(iy - 1) * (size_t)app->img.w + (size_t)ix] ||
                                     !app->img.sel.mask[(size_t)(iy + 1) * (size_t)app->img.w + (size_t)ix]);
-                        if (edge) {
-                            out = (((x + y + app->marching_phase) & 4) ? 0xFFFFFFFFU : 0xFF000000U);
-                        }
+                        if (edge) out = (((x + y + app->marching_phase) & 4) ? 0xFFFFFFFFU : 0xFF000000U);
                     }
                 }
                 dst_row[x] = out;
@@ -914,24 +1006,35 @@ static void render_status_bar(AgApp *app)
     fb_fill(app, 0, sy, sw, app->rc_status_bar.h, COL_HEADER);
     fb_fill(app, 0, sy, sw, 1, COL_BORDER_DARK);
 
-    snprintf(buf, sizeof(buf), "(%d,%d)  %dx%d ARGB  L:%d/%d  %.64s",
+    snprintf(buf, sizeof(buf), "(%d,%d) %dx%d L:%d/%d C:%d %.48s",
              app->cursor_cx, app->cursor_cy, app->img.w, app->img.h,
-             app->img.active_layer + 1, app->img.layer_count, app->status_msg);
-    fb_text_clip(app, 8, sy + 7, (sw - 168) / 8, buf, COL_TEXT);
+             app->img.active_layer + 1, app->img.layer_count,
+             app->opts.clip_unit, app->status_msg);
+    fb_text_clip(app, 8, sy + 7, (sw - 292) / 8, buf, COL_TEXT);
 
-    /* Interactive Zoom Controls on right side of status bar */
+    /* Enhanced Scaling + DPI + Interactive Zoom Controls on right side */
     {
-        int zx = sw - 156;
+        int sx = sw - 284;
         char zbuf[16];
-        fb_bevel(app, zx, sy + 3, 22, 16, COL_BTN, 0);
-        fb_text(app, zx + 7, sy + 7, "-", COL_TEXT);
-        snprintf(zbuf, sizeof(zbuf), "%d%%", app->zoom_pct);
-        fb_bevel(app, zx + 25, sy + 3, 48, 16, COL_PANEL_ALT, 0);
-        fb_text(app, zx + 31, sy + 7, zbuf, COL_TEXT);
-        fb_bevel(app, zx + 76, sy + 3, 22, 16, COL_BTN, 0);
-        fb_text(app, zx + 83, sy + 7, "+", COL_TEXT);
-        fb_bevel(app, zx + 102, sy + 3, 44, 16, COL_BTN, 0);
-        fb_text(app, zx + 112, sy + 7, "Fit", COL_TEXT);
+        fb_bevel(app, sx, sy + 3, 58, 16, COL_BTN, app->opts.enhanced_scaling);
+        fb_text(app, sx + 5, sy + 7, app->opts.enhanced_scaling ? "Smooth" : "Pixel", COL_TEXT);
+
+        snprintf(zbuf, sizeof(zbuf), "%ddpi", app->opts.screen_dpi);
+        fb_bevel(app, sx + 62, sy + 3, 52, 16, COL_BTN, app->opts.aspect_2x);
+        fb_text_clip(app, sx + 66, sy + 7, 6, zbuf, COL_TEXT);
+
+        {
+            int zx = sw - 160;
+            fb_bevel(app, zx, sy + 3, 22, 16, COL_BTN, 0);
+            fb_text(app, zx + 7, sy + 7, "-", COL_TEXT);
+            snprintf(zbuf, sizeof(zbuf), "%d%%", app->zoom_pct);
+            fb_bevel(app, zx + 25, sy + 3, 48, 16, COL_PANEL_ALT, 0);
+            fb_text(app, zx + 31, sy + 7, zbuf, COL_TEXT);
+            fb_bevel(app, zx + 76, sy + 3, 22, 16, COL_BTN, 0);
+            fb_text(app, zx + 83, sy + 7, "+", COL_TEXT);
+            fb_bevel(app, zx + 102, sy + 3, 48, 16, COL_BTN, 0);
+            fb_text(app, zx + 114, sy + 7, "Fit", COL_TEXT);
+        }
     }
 }
 

@@ -128,8 +128,11 @@ def main():
         "WINMENU=YES",
         "RIBBON=YES",
         "DOCKS=YES",
+        "ENHANCED_SCALING=YES",
+        "DPI=96",
         "ZOOM=100",
         "CLIPUNIT=0",
+        "AREXX_PORT=AMIGIMP.1",
         "STACK=262144",
     ]
     write_disk_object(icon_out, 3, 48, 36,
@@ -137,7 +140,7 @@ def main():
                       draw_amigimp_icon(48, 36, True),
                       tooltypes=tooltypes)
 
-    for drawer in ("Brushes", "Palettes", "Samples", "Prefs", "Docs"):
+    for drawer in ("Brushes", "Palettes", "Samples", "Rexx", "Prefs", "Docs"):
         os.makedirs(os.path.join(support_dir, drawer), exist_ok=True)
         write_disk_object(os.path.join(support_dir, drawer + ".info"), 2, 48, 30,
                           draw_drawer_icon(48, 30, False),

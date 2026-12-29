@@ -20,6 +20,19 @@ void ag_strlcpy(char *dst, const char *src, size_t cap)
     dst[n] = '\0';
 }
 
+int ag_strcasecmp(const char *a, const char *b)
+{
+    if (!a || !b) return (a == b) ? 0 : (a ? 1 : -1);
+    while (*a && *b) {
+        int ca = (unsigned char)*a++;
+        int cb = (unsigned char)*b++;
+        if (ca >= 'A' && ca <= 'Z') ca += 32;
+        if (cb >= 'A' && cb <= 'Z') cb += 32;
+        if (ca != cb) return ca - cb;
+    }
+    return (int)(unsigned char)*a - (int)(unsigned char)*b;
+}
+
 uint16_t ag_read_be16(const uint8_t *p)
 {
     return (uint16_t)(((uint16_t)p[0] << 8) | p[1]);
@@ -963,16 +976,21 @@ void ag_app_init(AgApp *app)
     memset(app, 0, sizeof(*app));
     memcpy(app->palette, s_default_palette, sizeof(s_default_palette));
 
-    app->opts.use_toolbar = 1;
-    app->opts.use_winmenu = 1;
-    app->opts.show_ribbon = 1;
-    app->opts.show_docks  = 1;
-    app->opts.show_grid   = 0;
-    app->opts.show_rulers = 1;
-    app->opts.win_w       = 1024;
-    app->opts.win_h       = 680;
-    app->opts.zoom_pct    = 100;
-    app->opts.clip_unit   = 0;
+    app->opts.use_toolbar      = 1;
+    app->opts.use_winmenu      = 1;
+    app->opts.show_ribbon      = 1;
+    app->opts.show_docks       = 1;
+    app->opts.show_grid        = 0;
+    app->opts.show_rulers      = 1;
+    app->opts.enhanced_scaling = 1;
+    app->opts.screen_dpi       = 96;
+    app->opts.aspect_2x        = 0;
+    app->opts.aspect_override  = -1;
+    app->opts.win_w            = 1024;
+    app->opts.win_h            = 680;
+    app->opts.zoom_pct         = 100;
+    app->opts.clip_unit        = 0;
+    ag_strlcpy(app->opts.arexx_port, "AMIGIMP.1", sizeof(app->opts.arexx_port));
 
     app->win_w = app->opts.win_w;
     app->win_h = app->opts.win_h;
@@ -997,12 +1015,13 @@ void ag_app_init(AgApp *app)
 
     ag_build_icons();
     ag_img_create_demo(app);
-    ag_strlcpy(app->status_msg, "AmiGimp 3.2 ready (MC68060 / toolbar.library v47)", sizeof(app->status_msg));
+    ag_strlcpy(app->status_msg, "AmiGimp 3.2 ready (ARexx/DT/Scale)", sizeof(app->status_msg));
 }
 
 void ag_app_free(AgApp *app)
 {
     if (!app) return;
+    ag_clip_free(&app->clip);
     ag_undo_clear(app);
     ag_img_free(&app->img);
     free(app->fb);

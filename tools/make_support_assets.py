@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""Generate AmiGimp 3.2 support assets (Prefs, GIMP .gpl palette, sample artwork, brush docs)."""
+"""Generate AmiGimp 3.2 support assets (Prefs, GIMP .gpl palette, ARexx scripts, sample artwork)."""
 import os
 import sys
 
 
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else "support"
-    for d in ("Prefs", "Palettes", "Brushes", "Samples", "Docs"):
+    for d in ("Prefs", "Palettes", "Brushes", "Samples", "Rexx", "Docs"):
         os.makedirs(os.path.join(root, d), exist_ok=True)
 
-    # Default Preferences
     with open(os.path.join(root, "Prefs", "AmiGimp.prefs"), "w", encoding="utf-8") as f:
         f.write(
-            "# AmiGimp 3.2 Preferences (Amiga 68060)\n"
+            "# AmiGimp 3.2.1 Preferences (Amiga 68060)\n"
             "WIDTH=1024\n"
             "HEIGHT=680\n"
             "TOOLBAR=YES\n"
@@ -21,10 +20,13 @@ def main():
             "DOCKS=YES\n"
             "RULERS=YES\n"
             "GRID=NO\n"
+            "ENHANCED_SCALING=YES\n"
+            "DPI=96\n"
+            "ASPECT_2X=AUTO\n"
             "CLIPUNIT=0\n"
+            "AREXX_PORT=AMIGIMP.1\n"
         )
 
-    # Standard GIMP Palette (.gpl)
     gpl_colors = [
         (0, 0, 0, "Black"), (34, 32, 52, "Deep Slate"), (69, 40, 60, "Plum"),
         (102, 57, 49, "Umber"), (143, 86, 59, "Sienna"), (223, 113, 38, "Amiga Orange"),
@@ -43,7 +45,6 @@ def main():
         for r, g, b, name in gpl_colors:
             f.write(f"{r:3d} {g:3d} {b:3d}\t{name}\n")
 
-    # Built-in brush catalog note
     with open(os.path.join(root, "Brushes", "Brushes.txt"), "w", encoding="utf-8") as f:
         f.write(
             "AmiGimp 3.2 Procedural Brush Set\n"
@@ -58,7 +59,26 @@ def main():
             "8. Crosshatch Pen\n"
         )
 
-    # Sample PPM test pattern
+    # Sample ARexx Scripts
+    with open(os.path.join(root, "Rexx", "Demo_ARexx.rexx"), "w", encoding="utf-8") as f:
+        f.write(
+            "/* AmiGimp 3.2 ARexx Demo Script */\n"
+            "ADDRESS 'AMIGIMP.1'\n"
+            "OPTIONS RESULTS\n"
+            "SCALING SMOOTH\n"
+            "VIBRANCE\n"
+            "NEWTEXTLAYER \"ARexx 68060\"\n"
+            "GETINFO\n"
+        )
+
+    with open(os.path.join(root, "Rexx", "Batch_Export.rexx"), "w", encoding="utf-8") as f:
+        f.write(
+            "/* Export current composition to PNG and Amiga IFF ILBM */\n"
+            "ADDRESS 'AMIGIMP.1'\n"
+            "EXPORTPNG RAM:output.png\n"
+            "EXPORTILBM RAM:output.ilbm\n"
+        )
+
     w, h = 160, 120
     ppm_path = os.path.join(root, "Samples", "ColorBars.ppm")
     with open(ppm_path, "wb") as f:

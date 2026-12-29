@@ -119,12 +119,13 @@ struct AgToolbarTile {
     uint32_t    accent_argb;
 };
 
-/* Procedural 16x16 ARGB32 icons shared between toolbar.library & built-in ribbon/toolbox */
+/* Procedural 16x16 ARGB32 icons shared between toolbar.library, ribbon tabs, dock tabs & toolbox */
 enum {
     AG_ICON_NEW = 0,
     AG_ICON_OPEN,
     AG_ICON_SAVE,
     AG_ICON_EXPORT,
+    AG_ICON_IMPORT,
     AG_ICON_CUT,
     AG_ICON_COPY,
     AG_ICON_PASTE,
@@ -133,6 +134,7 @@ enum {
     AG_ICON_ZOOM_IN,
     AG_ICON_ZOOM_OUT,
     AG_ICON_ZOOM_FIT,
+    AG_ICON_SCALE_SMOOTH,
     AG_ICON_GRID,
     AG_ICON_MOVE,
     AG_ICON_RECT_SEL,
@@ -156,11 +158,23 @@ enum {
     AG_ICON_LAYER_VEC,
     AG_ICON_LAYER_DUP,
     AG_ICON_LAYER_DEL,
+    AG_ICON_CHANNELS,
+    AG_ICON_HISTORY,
+    AG_ICON_HISTOGRAM,
+    AG_ICON_SWATCHES,
     AG_ICON_FLIP_H,
     AG_ICON_FLIP_V,
     AG_ICON_ROTATE,
     AG_ICON_FILTER,
+    AG_ICON_BLUR,
+    AG_ICON_SHARPEN,
+    AG_ICON_EMBOSS,
+    AG_ICON_EDGE,
+    AG_ICON_VIGNETTE,
+    AG_ICON_SHADOW,
     AG_ICON_COLORS,
+    AG_ICON_AREXX,
+    AG_ICON_CLIPBOARD,
     AG_ICON_COUNT
 };
 
